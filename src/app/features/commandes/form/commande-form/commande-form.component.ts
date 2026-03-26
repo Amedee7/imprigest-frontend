@@ -1,35 +1,51 @@
-import {
-  Component, OnInit, OnDestroy, inject, signal
-} from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import {
-  FormBuilder, FormGroup, Validators,
-  ReactiveFormsModule, FormControl, FormsModule
+  FormBuilder,
+  FormGroup,
+  Validators,
+  ReactiveFormsModule,
+  FormControl,
+  FormsModule,
 } from '@angular/forms';
 import {
-  Subject, takeUntil, debounceTime,
-  distinctUntilChanged, switchMap, of, finalize
+  Subject,
+  takeUntil,
+  debounceTime,
+  distinctUntilChanged,
+  switchMap,
+  of,
+  finalize,
 } from 'rxjs';
-import { CommandeService } from '../../../../core/services/commande.service';
-import { ClientService } from '../../../../core/services/client.service';
-import { ClientSearchResult } from '../../../../core/models/client.model';
+
+
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 import {
   CalculPrixResult,
   CommandeLigne,
+  CommandeLignePayload,
   FORMAT_LABELS,
-  ServiceImpression
+  ServiceImpression,
 } from '../../../../core/models/commande.model';
-import { ConfirmationService, MessageService } from 'primeng/api';
-import { ConfirmDialog } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
-import { Dialog } from 'primeng/dialog';
+import { CommandeService } from '../../../../core/services/commande.service';
+import { ClientService } from '../../../../core/services/client.service';
+import { ClientSearchResult } from '../../../../core/models/client.model';
+
+// ── Interface UI : une ligne avec son état d'affichage ─────────────────────────
+interface LigneUI extends CommandeLigne {
+  _categorie: string;
+  _servicesFiltres: ServiceImpression[];
+  _calcul: CalculPrixResult | null;
+  _calcLoading: boolean;
+}
 
 @Component({
   selector: 'app-commande-form',
   standalone: true,
-  imports: [CommonModule, RouterModule, ReactiveFormsModule, ToastModule, FormsModule],
-  providers: [ConfirmationService, MessageService],
+  imports: [CommonModule, RouterModule, ReactiveFormsModule, FormsModule, ToastModule],
+  providers: [MessageService],
   templateUrl: './commande-form.component.html',
   styleUrls: ['./commande-form.component.scss'],
 })
@@ -41,20 +57,26 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly destroy$ = new Subject<void>();
 
+  // ── Formulaire global ──────────────────────────────────────────────────────
   form!: FormGroup;
   avanceCtrl = new FormControl<number>(0);
   brouillonCtrl = new FormControl(false);
   clientSearchCtrl = new FormControl('');
 
+  // ── Signals ────────────────────────────────────────────────────────────────
   selectedClient = signal<ClientSearchResult | null>(null);
   clientSuggestions = signal<ClientSearchResult[]>([]);
   services = signal<ServiceImpression[]>([]);
   calculResult = signal<CalculPrixResult | null>(null);
-  calcLoading = signal(false);
   saving = signal(false);
   errorMessage = signal('');
   selectedFile = signal<File | null>(null);
 
+  // ── Lignes ─────────────────────────────────────────────────────────────────
+  lignes = signal<LigneUI[]>([this._nouvelleLigne()]);
+  ligneActive = signal(0);
+
+  // ── Constantes ─────────────────────────────────────────────────────────────
   readonly categories = [
     { value: 'impression', label: 'Impression', icon: '🖨' },
     { value: 'photocopie', label: 'Photocopie', icon: '📄' },
@@ -66,41 +88,23 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
     { value: 'autre', label: 'Autre', icon: '➕' },
   ];
 
-  readonly formats = Object.entries(FORMAT_LABELS).map(([value, label]) => ({ value, label }));
+  readonly formats = Object.entries(FORMAT_LABELS).map(([v, l]) => ({ value: v, label: l }));
   readonly priorites = [
     { value: 'normale', label: 'Normale', supplement: 0 },
     { value: 'urgente', label: 'Urgente', supplement: 20 },
     { value: 'express', label: 'Express', supplement: 50 },
   ];
 
-  // Gestion des lignes
-  lignes = signal<CommandeLigne[]>([
-    {
-      service_id: null,
-      format: 'A4',
-      couleur: 'nb',
-      recto_verso: 'recto',
-      quantite: 1,
-      instructions: null,
-      // Propriétés manquantes ajoutées
-      libelle: '',           // Sera rempli quand un service est sélectionné
-      prix_unitaire: 0,      // Sera calculé
-      montant_ht: 0,         // Sera calculé
-      unite: 'unité',        // Valeur par défaut
-    },
-  ]);
+  // ── Totaux globaux ─────────────────────────────────────────────────────────
+  get totalHt(): number {
+    return this.lignes().reduce((s, l) => {
+      if (l._calcul) return s + l._calcul.calcul.montant_ht;
+      if (l.prix_unitaire_libre) return s + l.prix_unitaire_libre * l.quantite;
+      return s;
+    }, 0);
+  }
 
-  ligneActive = signal<number>(0);
-  ligneCategories = signal<Map<number, string>>(new Map());
-  ligneServicesFiltres = signal<Map<number, ServiceImpression[]>>(new Map());
-  ligneCalculs = signal<Map<number, CalculPrixResult | null>>(new Map());
-
-  private readonly suppPrioriteMap: Record<string, number> = {
-    normale: 0,
-    urgente: 20,
-    express: 50,
-  };
-
+  // ── Init ───────────────────────────────────────────────────────────────────
   ngOnInit(): void {
     this.form = this.fb.group({
       client_id: [null, Validators.required],
@@ -110,7 +114,7 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
       nb_pages: [1],
     });
 
-    // Pré-sélection client via queryParam ?client_id=
+    // Pré-sélection client via ?client_id=
     const clientId = this.route.snapshot.queryParamMap.get('client_id');
     if (clientId) {
       this.clientService
@@ -133,10 +137,7 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
     this.commandeService
       .getServices()
       .pipe(takeUntil(this.destroy$))
-      .subscribe(({ services }) => {
-        this.services.set(services);
-        this.initialiserPremiereLigne();
-      });
+      .subscribe(({ services }) => this.services.set(services));
 
     // Autocomplete client
     this.clientSearchCtrl.valueChanges
@@ -148,10 +149,17 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
       )
       .subscribe(({ clients }) => this.clientSuggestions.set(clients));
 
-    // Recalcul du total quand la priorité change
-    this.form.get('priorite')?.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.recalculerTotalGlobal());
+    // Recalcul global quand priorité change
+    this.form
+      .get('priorite')
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        // Recalculer toutes les lignes avec service configuré
+        this.lignes().forEach((l, i) => {
+          if (l.service_id) this._calculerPrixLigne(i);
+          else if (l.prix_unitaire_libre) this._recalculerLibre(i);
+        });
+      });
   }
 
   ngOnDestroy(): void {
@@ -159,25 +167,187 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  initialiserPremiereLigne(): void {
-    this.ligneCategories.update(map => {
-      const newMap = new Map(map);
-      newMap.set(0, '');
-      return newMap;
-    });
-    this.ligneServicesFiltres.update(map => {
-      const newMap = new Map(map);
-      newMap.set(0, []);
-      return newMap;
+  // ── Helpers lignes ─────────────────────────────────────────────────────────
+
+  private _nouvelleLigne(): LigneUI {
+    return {
+      service_id: null,
+      format: 'A4',
+      couleur: 'nb',
+      recto_verso: 'recto',
+      quantite: 1,
+      instructions: null,
+      libelle_libre: null,
+      prix_unitaire_libre: null,
+      _categorie: '',
+      _servicesFiltres: [],
+      _calcul: null,
+      _calcLoading: false,
+    };
+  }
+
+  private _patchLigne(i: number, patch: Partial<LigneUI>): void {
+    this.lignes.update((arr) => {
+      const next = [...arr];
+      next[i] = { ...next[i], ...patch };
+      return next;
     });
   }
+
+  ajouterLigne(): void {
+    this.lignes.update((arr) => [...arr, this._nouvelleLigne()]);
+    this.ligneActive.set(this.lignes().length - 1);
+  }
+
+  supprimerLigne(i: number): void {
+    if (this.lignes().length <= 1) return;
+    this.lignes.update((arr) => arr.filter((_, idx) => idx !== i));
+    this.ligneActive.set(Math.max(0, Math.min(this.ligneActive(), this.lignes().length - 1)));
+    this._recalculerTotal();
+  }
+
+  setLigneActive(i: number): void {
+    this.ligneActive.set(i);
+  }
+
+  // ── Catégorie ──────────────────────────────────────────────────────────────
+
+  setCategorie(i: number, cat: string): void {
+    const filtres = this.services().filter((s) => s.categorie === cat);
+    this._patchLigne(i, {
+      _categorie: cat,
+      _servicesFiltres: filtres,
+      service_id: null,
+      libelle_libre: null,
+      prix_unitaire_libre: null,
+      _calcul: null,
+    });
+    this._recalculerTotal();
+  }
+
+  showFormatOptions(i: number): boolean {
+    const cat = this.lignes()[i]?._categorie ?? '';
+    return cat === 'impression' || cat === 'photocopie';
+  }
+
+  showNbPages(i: number): boolean {
+    const cat = this.lignes()[i]?._categorie ?? '';
+    return cat === 'saisie' || cat === 'calligraphie';
+  }
+
+  // ── Service normal ─────────────────────────────────────────────────────────
+
+  selectService(i: number, s: ServiceImpression): void {
+    this._patchLigne(i, {
+      service_id: s.id,
+      libelle_libre: null,
+      prix_unitaire_libre: null,
+      _calcul: null,
+    });
+    this._calculerPrixLigne(i);
+  }
+
+  private _calculerPrixLigne(i: number): void {
+    const l = this.lignes()[i];
+    if (!l.service_id || !this.selectedClient()?.id || !l.quantite) return;
+
+    this._patchLigne(i, { _calcLoading: true });
+    this.commandeService
+      .calculerPrix(
+        l.service_id!,
+        this.selectedClient()!.id,
+        l.quantite,
+        this.form.value.priorite ?? 'normale',
+      )
+      .pipe(
+        finalize(() => this._patchLigne(i, { _calcLoading: false })),
+        takeUntil(this.destroy$),
+      )
+      .subscribe({
+        next: (res) => {
+          this._patchLigne(i, { _calcul: res });
+          this._recalculerTotal();
+        },
+      });
+  }
+
+  // ── Service libre ──────────────────────────────────────────────────────────
+
+  private _recalculerLibre(i: number): void {
+    const l = this.lignes()[i];
+    if (!l.prix_unitaire_libre || !l.libelle_libre?.trim()) return;
+
+    const remise = this.selectedClient()?.remise ?? 0;
+    const priorite = this.form.value.priorite ?? 'normale';
+    const suppPct = ({ normale: 0, urgente: 20, express: 50 } as any)[priorite] ?? 0;
+    const ht = l.prix_unitaire_libre * l.quantite;
+    const remiseM = Math.round((ht * remise) / 100);
+    const apres = ht - remiseM;
+    const supp = Math.round((apres * suppPct) / 100);
+
+    this._patchLigne(i, {
+      _calcul: {
+        calcul: {
+          prix_unitaire: l.prix_unitaire_libre,
+          supplement_priorite: suppPct,
+          montant_ht: ht,
+          montant_remise: remiseM,
+          montant_total: apres + supp,
+        },
+        remise,
+        service: { unite: 'unité', nom: l.libelle_libre! },
+      },
+    });
+    this._recalculerTotal();
+  }
+
+  // appelé depuis le template ([(ngModel)] + blur)
+  onLibreChange(i: number): void {
+    this._recalculerLibre(i);
+  }
+  onQuantiteChange(i: number): void {
+    const l = this.lignes()[i];
+    if (l.service_id) this._calculerPrixLigne(i);
+    else if (l.prix_unitaire_libre) this._recalculerLibre(i);
+  }
+
+  // ── Total global ───────────────────────────────────────────────────────────
+
+  private _recalculerTotal(): void {
+    const ht = this.totalHt;
+    const remise = this.selectedClient()?.remise ?? 0;
+    const priorite = this.form.value.priorite ?? 'normale';
+    const suppPct = ({ normale: 0, urgente: 20, express: 50 } as any)[priorite] ?? 0;
+
+    const remiseM = Math.round((ht * remise) / 100);
+    const apres = ht - remiseM;
+    const supp = Math.round((apres * suppPct) / 100);
+
+    this.calculResult.set({
+      calcul: {
+        prix_unitaire: 0,
+        supplement_priorite: suppPct,
+        montant_ht: ht,
+        montant_remise: remiseM,
+        montant_total: apres + supp,
+      },
+      remise,
+      service: { unite: 'lignes', nom: `${this.lignes().length} prestation(s)` },
+    });
+  }
+
+  // ── Client ─────────────────────────────────────────────────────────────────
 
   selectClient(c: ClientSearchResult): void {
     this.selectedClient.set(c);
     this.clientSuggestions.set([]);
     this.clientSearchCtrl.setValue('', { emitEvent: false });
     this.form.patchValue({ client_id: c.id });
-    this.recalculerTotalGlobal();
+    // Recalculer toutes les lignes avec le nouveau client
+    this.lignes().forEach((l, i) => {
+      if (l.service_id) this._calculerPrixLigne(i);
+      else if (l.prix_unitaire_libre) this._recalculerLibre(i);
+    });
   }
 
   clearClient(): void {
@@ -186,277 +356,89 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
     this.calculResult.set(null);
   }
 
-  // Gestion des lignes
-  ajouterLigne(): void {
-    const newIndex = this.lignes().length;
+  // ── Fichier ────────────────────────────────────────────────────────────────
 
-    this.lignes.update((lignes) => [
-      ...lignes,
-      {
-        service_id: null,
-        format: 'A4',
-        couleur: 'nb',
-        recto_verso: 'recto',
-        quantite: 1,
-        instructions: null,
-        // Propriétés requises
-        libelle: '',
-        prix_unitaire: 0,
-        montant_ht: 0,
-        unite: 'unité',
-      },
-    ]);
-
-    this.ligneCategories.update(map => {
-      const newMap = new Map(map);
-      newMap.set(newIndex, '');
-      return newMap;
-    });
-
-    this.ligneServicesFiltres.update(map => {
-      const newMap = new Map(map);
-      newMap.set(newIndex, []);
-      return newMap;
-    });
-
-    this.ligneActive.set(newIndex);
+  onFileChange(e: Event): void {
+    const f = (e.target as HTMLInputElement).files?.[0];
+    if (f) this.selectedFile.set(f);
   }
-
-  supprimerLigne(index: number): void {
-    if (this.lignes().length > 1) {
-      this.lignes.update((lignes) => lignes.filter((_, i) => i !== index));
-
-      this.ligneCategories.update(map => {
-        const newMap = new Map<number, string>();
-        map.forEach((value, key) => {
-          if (key !== index) {
-            const newKey = key > index ? key - 1 : key;
-            newMap.set(newKey, value);
-          }
-        });
-        return newMap;
-      });
-
-      this.ligneServicesFiltres.update(map => {
-        const newMap = new Map<number, ServiceImpression[]>();
-        map.forEach((value, key) => {
-          if (key !== index) {
-            const newKey = key > index ? key - 1 : key;
-            newMap.set(newKey, value);
-          }
-        });
-        return newMap;
-      });
-
-      this.ligneCalculs.update(calculs => {
-        const newMap = new Map<number, CalculPrixResult | null>();
-        calculs.forEach((value, key) => {
-          if (key !== index) {
-            const newKey = key > index ? key - 1 : key;
-            newMap.set(newKey, value);
-          }
-        });
-        return newMap;
-      });
-
-      if (this.ligneActive() >= index) {
-        this.ligneActive.set(Math.max(0, this.ligneActive() - 1));
-      }
-
-      this.recalculerTotalGlobal();
-    }
-  }
-
-  updateLigne(index: number, updates: Partial<CommandeLigne>): void {
-    this.lignes.update((lignes) => {
-      const newLignes = [...lignes];
-      newLignes[index] = { ...newLignes[index], ...updates };
-      return newLignes;
-    });
-
-    if (updates.service_id || updates.quantite) {
-      this.calculerPrixLigne(index);
-    }
-
-    this.recalculerTotalGlobal();
-  }
-
-  // Méthodes pour les catégories et services
-  selectedCategorie(index: number): string {
-    return this.ligneCategories().get(index) ?? '';
-  }
-
-  setCategorie(index: number, categorie: string): void {
-    this.ligneCategories.update(map => {
-      const newMap = new Map(map);
-      newMap.set(index, categorie);
-      return newMap;
-    });
-
-    const filtered = this.services().filter(s => s.categorie === categorie);
-    this.ligneServicesFiltres.update(map => {
-      const newMap = new Map(map);
-      newMap.set(index, filtered);
-      return newMap;
-    });
-
-    this.updateLigne(index, { service_id: null, prix_unitaire_libre: null, libelle_libre: null });
-  }
-
-  filteredServices(index: number): ServiceImpression[] {
-    return this.ligneServicesFiltres().get(index) ?? [];
-  }
-
-  selectService(index: number, service: ServiceImpression): void {
-    this.updateLigne(index, {
-      service_id: service.id,
-      prix_unitaire_libre: null,
-      libelle_libre: null
-    });
-  }
-
-  showFormatOptions(index: number): boolean {
-    const cat = this.selectedCategorie(index);
-    return cat === 'impression' || cat === 'photocopie';
-  }
-
-  showNbPages(index: number): boolean {
-    const cat = this.selectedCategorie(index);
-    return cat === 'saisie' || cat === 'calligraphie';
-  }
-
-  calculerPrixLigne(index: number): void {
-    const ligne = this.lignes()[index];
-
-    if (!ligne.service_id || !this.selectedClient()?.id || !ligne.quantite) {
-      return;
-    }
-
-    const priorite = this.form.get('priorite')?.value ?? 'normale';
-
-    this.commandeService
-      .calculerPrix(ligne.service_id, this.selectedClient()!.id, ligne.quantite, priorite)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.ligneCalculs.update((calculs) => {
-            const newCalculs = new Map(calculs);
-            newCalculs.set(index, res);
-            return newCalculs;
-          });
-          this.recalculerTotalGlobal();
-        },
-        error: () => {},
-      });
-  }
-
-  recalculerTotalGlobal(): void {
-    const lignes = this.lignes();
-    let montantTotalGlobal = 0;
-
-    for (let i = 0; i < lignes.length; i++) {
-      const ligne = lignes[i];
-      const calcul = this.ligneCalculs().get(i);
-
-      if (calcul) {
-        montantTotalGlobal += calcul.calcul.montant_ht;
-      } else if (ligne.prix_unitaire_libre && ligne.quantite) {
-        montantTotalGlobal += ligne.prix_unitaire_libre * ligne.quantite;
-      }
-    }
-
-    const priorite = this.form.get('priorite')?.value as string;
-    const remise = this.selectedClient()?.remise ?? 0;
-    const suppPct = this.suppPrioriteMap[priorite] ?? 0;
-
-    const montantRemise = Math.round((montantTotalGlobal * remise) / 100);
-    const apresRemise = montantTotalGlobal - montantRemise;
-    const supplement = Math.round((apresRemise * suppPct) / 100);
-    const montantTotal = apresRemise + supplement;
-
-    this.calculResult.set({
-      calcul: {
-        prix_unitaire: 0,
-        supplement_priorite: suppPct,
-        montant_ht: montantTotalGlobal,
-        montant_remise: montantRemise,
-        montant_total: montantTotal,
-      },
-      remise,
-      service: { unite: 'total', nom: 'Total' },
-    });
-  }
-
-  canSubmit(): boolean {
-    const hasClient = !!this.selectedClient();
-    const hasLignes = this.lignes().length > 0;
-    const hasValidLigne = this.lignes().some(ligne =>
-      ligne.service_id || (ligne.prix_unitaire_libre && ligne.libelle_libre)
-    );
-
-    return hasClient && hasLignes && hasValidLigne && !!this.calculResult();
-  }
-
-  onFileChange(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    if (input.files?.[0]) this.selectedFile.set(input.files[0]);
-  }
-
   clearFile(): void {
     this.selectedFile.set(null);
   }
 
+  // ── Validation ─────────────────────────────────────────────────────────────
+
+  canSubmit(): boolean {
+    if (!this.selectedClient()) return false;
+    const hasValidLigne = this.lignes().some(
+      (l) =>
+        l.service_id != null ||
+        (l.prix_unitaire_libre != null && l.prix_unitaire_libre > 0 && !!l.libelle_libre?.trim()),
+    );
+    return hasValidLigne && (this.calculResult()?.calcul.montant_total ?? 0) > 0;
+  }
+
+  ligneLabel(l: LigneUI): string {
+    if (l._calcul) return l._calcul.service.nom;
+    if (l.libelle_libre) return l.libelle_libre;
+    if (l._categorie) return l._categorie;
+    return 'Nouvelle prestation';
+  }
+
+  ligneTotal(l: LigneUI): number {
+    if (l._calcul) return l._calcul.calcul.montant_ht;
+    if (l.prix_unitaire_libre) return l.prix_unitaire_libre * l.quantite;
+    return 0;
+  }
+
+  // ── Soumission ─────────────────────────────────────────────────────────────
+
   submit(): void {
     if (!this.canSubmit()) {
-      this.errorMessage.set('Veuillez remplir tous les champs obligatoires.');
+      this.errorMessage.set('Veuillez sélectionner un client et au moins une prestation valide.');
       return;
     }
 
     this.saving.set(true);
     this.errorMessage.set('');
 
-    const avance = Number(this.avanceCtrl.value ?? 0);
-    const montantTotal = this.calculResult()?.calcul.montant_total ?? 0;
+    const montantTotal = this.calculResult()!.calcul.montant_total;
+    const avance = Math.min(Number(this.avanceCtrl.value ?? 0), montantTotal);
 
-    const lignesPayload = this.lignes().map((ligne, index) => {
-      const cat = this.selectedCategorie(index);
-      const isImpression = cat === 'impression' || cat === 'photocopie';
+    // Construire lignes[] propres
+    const lignesPayload: CommandeLignePayload[] = this.lignes()
+      .filter((l) => l.service_id != null || (l.prix_unitaire_libre && l.libelle_libre?.trim()))
+      .map((l) => {
+        const p: CommandeLignePayload = { quantite: l.quantite };
+        if (l.service_id) {
+          p.service_id = l.service_id;
+          p.format = l.format ?? 'A4';
+          p.couleur = l.couleur ?? 'nb';
+          p.recto_verso = l.recto_verso ?? 'recto';
+          if (l.format_custom) p.format_custom = l.format_custom;
+        } else {
+          p.prix_unitaire_libre = l.prix_unitaire_libre!;
+          p.libelle_libre = l.libelle_libre!.trim();
+        }
+        if (l.instructions) p.instructions = l.instructions;
+        return p;
+      });
 
-      const ligneData: any = {
-        quantite: ligne.quantite,
-        instructions: ligne.instructions,
-      };
+    // Fix: Properly type the statut as the union type
+    const statut: 'brouillon' | 'en_attente' = this.brouillonCtrl.value
+      ? 'brouillon'
+      : 'en_attente';
 
-      // N'ajouter ces champs que pour les services d'impression/photocopie
-      if (isImpression) {
-        ligneData.format = ligne.format;
-        ligneData.format_custom = ligne.format_custom;
-        ligneData.couleur = ligne.couleur;
-        ligneData.recto_verso = ligne.recto_verso;
-      }
-
-      if (ligne.service_id) {
-        ligneData.service_id = ligne.service_id;
-      } else if (ligne.prix_unitaire_libre && ligne.libelle_libre) {
-        ligneData.prix_unitaire_libre = ligne.prix_unitaire_libre;
-        ligneData.libelle_libre = ligne.libelle_libre;
-      }
-
-      return ligneData;
-    });
-
-    const payload: any = {
+    const payload = {
       client_id: this.form.value.client_id,
       priorite: this.form.value.priorite,
       date_livraison_souhaitee: this.form.value.date_livraison_souhaitee || undefined,
-      notes_internes: this.form.value.notes_internes,
+      notes_internes: this.form.value.notes_internes || undefined,
       nb_pages: this.form.value.nb_pages,
-      avance: Math.min(avance, montantTotal),
-      statut: this.brouillonCtrl.value ? 'brouillon' : 'en_attente',
+      avance,
+      statut, // Now properly typed
       lignes: lignesPayload,
     };
-
-    console.log('Payload envoyé:', JSON.stringify(payload, null, 2));
 
     this.commandeService
       .create(payload)
@@ -475,12 +457,15 @@ export class CommandeFormComponent implements OnInit, OnDestroy {
           this.router.navigate(['/commandes', commande.id]);
         },
         error: (err) => {
-          console.error('Erreur complète:', err);
-          console.error('Erreur réponse:', err.error);
-          this.errorMessage.set(err.error?.message ?? 'Une erreur est survenue.');
+          const errors = err.error?.errors;
+          if (errors) {
+            const msgs = Object.values(errors).flat().join(' ');
+            this.errorMessage.set(msgs);
+          } else {
+            this.errorMessage.set(err.error?.message ?? 'Une erreur est survenue.');
+          }
         },
       });
   }
-
 
 }

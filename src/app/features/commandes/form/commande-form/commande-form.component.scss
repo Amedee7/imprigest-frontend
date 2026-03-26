@@ -670,69 +670,121 @@ input:checked + .slider::before {
   color: #791F1F
 }
 
+/* ── Styles à ajouter dans commande-form.component.scss ── */
 
-/* Ajouter dans les styles du composant */
-.btn-add-ligne {
-  margin-left: auto;
-  background: #1A3A5C;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 11px;
-  cursor: pointer;
-}
-
-.ligne-prestation {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  margin-bottom: 16px;
-  overflow: hidden;
-}
-
-.ligne-header {
+/* Onglets des lignes */
+.lignes-tabs {
   display: flex;
-  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 0.5px solid #eee;
+}
+.ligne-tab {
+  display: flex;
   align-items: center;
-  padding: 10px 14px;
-  background: #F9FBFD;
-  cursor: pointer;
-  font-weight: 500;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0.5px solid #ddd;
+  border-radius: 20px;
   font-size: 12px;
+  cursor: pointer;
+  background: white;
+  color: #555;
+  font-family: inherit;
+  max-width: 180px;
+  transition: all .15s;
+  &.active {
+    border-color: #1A3A5C;
+    background: #EAF1F9;
+    color: #1A3A5C;
+    font-weight: 500;
+  }
 }
-
-.ligne-header.active {
-  background: #EAF1F9;
-  border-bottom: 1px solid #ddd;
+.tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100px;
 }
-
-.ligne-num {
-  color: #1A3A5C;
+.tab-prix {
+  font-size: 11px;
+  color: #27500A;
+  font-weight: 500;
+  flex-shrink: 0;
 }
-
-.btn-remove-ligne {
+.tab-close {
   background: none;
   border: none;
-  color: #E24B4A;
+  font-size: 12px;
   cursor: pointer;
-  font-size: 14px;
-  padding: 0 4px;
+  color: #aaa;
+  padding: 0;
+  flex-shrink: 0;
+  &:hover { color: #E24B4A; }
 }
 
-.ligne-content {
-  padding: 14px;
+/* Calcul d'une ligne */
+.ligne-calcul {
+  background: #F4F7FA;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-
-.ligne-prix {
-  margin-top: 12px;
-  padding-top: 8px;
-  border-top: 1px dashed #eee;
-}
-
-.ligne-prix-detail {
+.lc-row {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
-  color: #1A3A5C;
+  &.total { font-weight: 600; margin-top: 4px; padding-top: 4px; border-top: 0.5px solid #ddd; }
+}
+.lc-lbl { color: #888; }
+.lc-val { color: #1C1C1C; }
+.calc-spin { font-size: 12px; color: #888; }
+
+/* Détail des lignes dans le récapitulatif */
+.calc-ligne {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 6px 0;
+  border-bottom: 0.5px solid #f5f5f5;
+  gap: 8px;
+  &:last-of-type { border-bottom: none; }
+}
+.calc-ligne-name {
+  font-size: 12px;
+  color: #1C1C1C;
+  flex: 1;
+  line-height: 1.4;
+}
+.calc-ligne-qty {
+  font-size: 11px;
+  color: #888;
+  margin-left: 4px;
+}
+.calc-ligne-prix {
+  font-size: 12px;
   font-weight: 500;
+  color: #1C1C1C;
+  white-space: nowrap;
+  &.muted { color: #ccc; }
+}
+
+/* Bouton ajouter ligne */
+.btn-add-ligne {
+  margin-left: auto;
+  background: #EAF1F9;
+  color: #1A3A5C;
+  border: 0.5px solid #B5D4F4;
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-size: 11px;
+  cursor: pointer;
+  font-weight: 500;
+  font-family: inherit;
+  &:hover { background: #D5E8F6; }
 }
