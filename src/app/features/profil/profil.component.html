@@ -1,0 +1,33 @@
+<div class="page">
+  <h1 class="page-title">Mon profil</h1>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="avatar">{{ auth.initiales() }}</div>
+      <div>
+        <div class="profil-name">{{ auth.fullName() }}</div>
+        <div class="profil-role">{{ auth.displayRole() }}</div>
+      </div>
+    </div>
+    <div class="card-body" [formGroup]="pwForm">
+      <p class="section-title">Changer le mot de passe</p>
+      <div class="field">
+        <label>Mot de passe actuel</label>
+        <input type="password" formControlName="current_password" placeholder="••••••••" />
+      </div>
+      <div class="field">
+        <label>Nouveau mot de passe</label>
+        <input type="password" formControlName="new_password" placeholder="8 caractères minimum" />
+      </div>
+      <div class="field">
+        <label>Confirmer le nouveau mot de passe</label>
+        <input type="password" formControlName="new_password_confirmation" placeholder="••••••••" />
+      </div>
+      <div class="alert-success" *ngIf="saved()">✓ Mot de passe mis à jour.</div>
+      <div class="alert-error" *ngIf="error()">{{ error() }}</div>
+      <button class="btn-primary" [disabled]="pwForm.invalid || saving()" (click)="savePw()">
+        {{ saving() ? 'Enregistrement...' : 'Mettre à jour le mot de passe' }}
+      </button>
+    </div>
+  </div>
+</div>

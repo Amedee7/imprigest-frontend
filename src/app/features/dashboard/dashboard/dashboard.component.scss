@@ -1,0 +1,245 @@
+.pages {
+  padding: 24px 20px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.welcome {
+  margin-bottom: 20px
+}
+
+.welcome-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1C1C1C;
+  margin: 0
+}
+
+.welcome-sub {
+  font-size: 12px;
+  color: #888;
+  margin: 4px 0 0;
+  text-transform: capitalize
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns:repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 20px
+}
+
+.metric {
+  background: white;
+  border: 0.5px solid #eee;
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  gap: 12px;
+  align-items: center
+}
+
+.metric.blue {
+  border-left: 3px solid #378ADD
+}
+
+.metric.orange {
+  border-left: 3px solid #E8A020
+}
+
+.metric.red {
+  border-left: 3px solid #E24B4A
+}
+
+.metric.green {
+  border-left: 3px solid #5BAD41
+}
+
+.metric.purple {
+  border-left: 3px solid #8B5CF6
+}
+
+.metric-icon {
+  font-size: 22px
+}
+
+.metric-val {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1C1C1C;
+  line-height: 1
+}
+
+.metric-label {
+  font-size: 11px;
+  color: #888;
+  margin-top: 3px
+}
+
+.metric-sk {
+  height: 72px;
+  background: linear-gradient(90deg, #f0f0f0 25%, #e8e8e8 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: sh 1.2s infinite;
+  border-radius: 12px
+}
+
+@keyframes sh {
+  0% {
+    background-position: 200% 0
+  }
+  100% {
+    background-position: -200% 0
+  }
+}
+
+.shortcuts {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 24px;
+  flex-wrap: wrap
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #555;
+  font-size: 13px;
+  transition: all .15s
+}
+
+.shortcut:hover {
+  border-color: #1A3A5C;
+  color: #1A3A5C;
+  background: #EAF1F9
+}
+
+.shortcut.primary {
+  background: #1A3A5C;
+  color: white;
+  border-color: #1A3A5C
+}
+
+.shortcut.primary:hover {
+  background: #0F2840
+}
+
+.sc-icon {
+  font-size: 16px
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1C1C1C;
+  margin-bottom: 10px
+}
+
+.card {
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 12px;
+  overflow: hidden
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse
+}
+
+th {
+  font-size: 11px;
+  color: #888;
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 0.5px solid #eee;
+  background: #F4F7FA
+}
+
+td {
+  font-size: 12px;
+  padding: 10px 14px;
+  border-bottom: 0.5px solid #eee;
+  color: #1C1C1C;
+  vertical-align: middle
+}
+
+tr:last-child td {
+  border-bottom: none
+}
+
+tr:hover td {
+  background: #FAFCFE
+}
+
+.num {
+  font-family: monospace;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1A3A5C
+}
+
+.muted {
+  color: #888;
+  font-size: 11px
+}
+
+.badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500
+}
+
+.badge[data-s="brouillon"] {
+  background: #F4F7FA;
+  color: #555
+}
+
+.badge[data-s="en_attente"] {
+  background: #FAEEDA;
+  color: #633806
+}
+
+.badge[data-s="en_cours"] {
+  background: #E6F1FB;
+  color: #0C447C
+}
+
+.badge[data-s="termine"] {
+  background: #EAF3DE;
+  color: #27500A
+}
+
+.badge[data-s="livre"] {
+  background: #E1F5EE;
+  color: #085041
+}
+
+.badge[data-s="annule"] {
+  background: #FCEBEB;
+  color: #791F1F
+}
+
+.btn-sm {
+  font-size: 11px;
+  padding: 3px 9px;
+  border: 0.5px solid #B5D4F4;
+  border-radius: 6px;
+  color: #0C447C;
+  text-decoration: none
+}
+
+.empty {
+  padding: 30px;
+  text-align: center;
+  font-size: 12px;
+  color: #aaa
+}

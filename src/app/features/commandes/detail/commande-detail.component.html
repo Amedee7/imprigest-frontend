@@ -1,0 +1,363 @@
+<div class="page">
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a routerLink="/commandes" class="bc-link">Commandes</a>
+    <span class="bc-sep">›</span>
+    <span class="bc-current">{{ commande()?.numero ?? '...' }}</span>
+  </div>
+
+  <!-- Skeleton -->
+  <div *ngIf="loading()" class="skeleton-wrap">
+    <div class="sk-header"></div>
+    <div class="sk-body"></div>
+  </div>
+
+  <ng-container *ngIf="!loading() && commande()">
+
+    <!-- ── Header ────────────────────────────────────────────────── -->
+    <div class="cmd-header">
+      <div class="cmd-header-left">
+        <div class="cmd-num">{{ commande()!.numero }}</div>
+        <span class="statut-badge" [attr.data-s]="commande()!.statut">
+          {{ statutLabel(commande()!.statut) }}
+        </span>
+        <span class="retard-badge" *ngIf="commande()!.est_en_retard">
+          ⚠ En retard
+        </span>
+        <span class="priorite-badge" [attr.data-p]="commande()!.priorite">
+          {{ commande()!.priorite }}
+        </span>
+      </div>
+      <div class="cmd-header-actions">
+        <button
+          *ngFor="let s of commande()!.peut_transitionner_vers"
+          class="transition-btn"
+          [attr.data-s]="s"
+          (click)="changerStatut(s)">
+          → {{ statutLabel(s) }}
+        </button>
+
+        <button class="btn-facture"
+                *ngIf="peutGenererFacture()"
+                [disabled]="generatingFacture()"
+                (click)="genererFacture()">
+          {{ generatingFacture() ? '...' : '🧾 Générer la facture' }}
+        </button>
+
+        <a class="btn-facture-link"
+           *ngIf="factureId()"
+           [routerLink]="['/factures']"
+           [queryParams]="{ id: factureId() }">
+          📄 Voir la facture
+        </a>
+
+        <button class="btn-secondary"
+                *ngIf="authService.can('commandes:create')"
+                [routerLink]="['/commandes', commande()!.id, 'modifier']">
+          Modifier
+        </button>
+      </div>
+    </div>
+
+    <!-- Bannière facture générée -->
+    <div class="facture-banner" *ngIf="factureGeneree()">
+      <span>
+        ✓ Facture <strong>{{ factureGeneree()!.numero }}</strong> générée —
+        {{ factureGeneree()!.montant_ttc | number:'1.0-0' }} F
+        <span *ngIf="factureGeneree()!.solde > 0"> · Solde : {{ factureGeneree()!.solde | number:'1.0-0' }} F</span>
+        <span *ngIf="factureGeneree()!.solde === 0"> · ✓ Soldée</span>
+      </span>
+      <div class="facture-actions">
+        <button class="btn-pdf" (click)="telechargerFacture()">
+          ⬇ Télécharger la facture
+        </button>
+        <a [routerLink]="['/factures']" class="facture-link">Toutes les factures →</a>
+      </div>
+    </div>
+
+    <!-- ── Contenu ───────────────────────────────────────────────── -->
+    <div class="detail-layout">
+
+      <!-- Colonne gauche -->
+      <div class="left-col">
+
+        <!-- Bloc client -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">Client</span></div>
+          <div class="card-body">
+            <div class="client-row">
+              <div class="av">{{ commande()!.client.initiales }}</div>
+              <div>
+                <div class="cl-name">{{ commande()!.client.nom_complet }}</div>
+                <div class="cl-tel">{{ commande()!.client.telephone }}</div>
+              </div>
+              <a class="cl-link"
+                 [routerLink]="['/clients', commande()!.client.id]">
+                Voir fiche →
+              </a>
+            </div>
+            <div class="info-row" *ngIf="commande()!.client.remise > 0">
+              <span class="info-label">Remise appliquée</span>
+              <span class="info-val">{{ commande()!.client.remise }}%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloc prestations - MULTIPLES LIGNES -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Prestations ({{ commandeLignes().length }})</span>
+          </div>
+          <div class="card-body">
+
+            <!-- Liste des lignes -->
+            <div *ngFor="let ligne of commandeLignes(); let idx = index" class="ligne-detail">
+              <div class="ligne-header">
+                <span class="ligne-num">Prestation {{ idx + 1 }}</span>
+                <span class="ligne-prix">{{ ligne.montant_ht | number:'1.0-0' }} F</span>
+              </div>
+
+              <div class="ligne-content">
+                <div class="info-row">
+                  <span class="info-label">Service</span>
+                  <span class="info-val">
+                    {{ ligne.libelle }}
+                    <span *ngIf="ligne.service" class="service-unite">({{ ligne.service.unite }})</span>
+                  </span>
+                </div>
+
+                <div class="info-row">
+                  <span class="info-label">Quantité</span>
+                  <span class="info-val">{{ ligne.quantite | number:'1.0-0' }}</span>
+                </div>
+
+                <div class="info-row">
+                  <span class="info-label">Prix unitaire</span>
+                  <span class="info-val">{{ ligne.prix_unitaire | number:'1.0-0' }} F</span>
+                </div>
+
+                <!-- Options d'impression (seulement si présentes) -->
+                <ng-container *ngIf="ligne.format || ligne.couleur || ligne.recto_verso">
+                  <div class="info-row" *ngIf="ligne.format">
+                    <span class="info-label">Format</span>
+                    <span class="info-val">{{ formatLabel(ligne.format) }}</span>
+                  </div>
+                  <div class="info-row" *ngIf="ligne.couleur">
+                    <span class="info-label">Couleur</span>
+                    <span class="info-val">{{ ligne.couleur === 'nb' ? 'Noir & blanc' : 'Couleur' }}</span>
+                  </div>
+                  <div class="info-row" *ngIf="ligne.recto_verso">
+                    <span class="info-label">Impression</span>
+                    <span class="info-val">{{ ligne.recto_verso === 'recto' ? 'Recto simple' : 'Recto-verso' }}</span>
+                  </div>
+                </ng-container>
+
+                <div class="info-row" *ngIf="ligne.instructions">
+                  <span class="info-label">Instructions</span>
+                  <span class="info-val">{{ ligne.instructions }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Instructions générales -->
+            <div class="info-row" *ngIf="commande()!.instructions">
+              <span class="info-label">Instructions générales</span>
+              <span class="info-val">{{ commande()!.instructions }}</span>
+            </div>
+
+            <!-- Fichier source -->
+            <div class="info-row" *ngIf="commande()!.fichier_path">
+              <span class="info-label">Fichier source</span>
+              <a [href]="commande()!.fichier_path!" target="_blank" class="file-link">
+                📎 Télécharger
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bloc dates -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">Dates</span></div>
+          <div class="card-body">
+            <div class="info-row">
+              <span class="info-label">Créée le</span>
+              <span class="info-val">
+                {{ commande()!.created_at | date:'dd/MM/yyyy à HH:mm' }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Livraison souhaitée</span>
+              <span class="info-val" [class.overdue]="commande()!.est_en_retard">
+                {{ commande()!.date_livraison_souhaitee
+                ? (commande()!.date_livraison_souhaitee | date:'dd/MM/yyyy')
+                : 'Non précisée' }}
+              </span>
+            </div>
+            <div class="info-row" *ngIf="commande()!.date_livraison_reelle">
+              <span class="info-label">Livré le</span>
+              <span class="info-val">
+                {{ commande()!.date_livraison_reelle | date:'dd/MM/yyyy' }}
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Opérateur</span>
+              <span class="info-val">
+                {{ commande()!.operateur?.nom_complet ?? '—' }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Notes internes (admin/superviseur) -->
+        <div class="card"
+             *ngIf="authService.hasRole(['administrateur','superviseur']) && commande()!.notes_internes">
+          <div class="card-head"><span class="card-title">Notes internes</span></div>
+          <div class="card-body">
+            <p class="notes-text">{{ commande()!.notes_internes }}</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Colonne droite -->
+      <div class="right-col">
+
+        <!-- Bloc financier -->
+        <div class="card finance-card">
+          <div class="card-head"><span class="card-title">Récapitulatif financier</span></div>
+
+          <!-- Liste des lignes avec montants -->
+          <div class="finance-lignes" *ngIf="commandeLignes().length > 0">
+            <div *ngFor="let ligne of commandeLignes(); let idx = index" class="fin-ligne">
+              <span class="fin-ligne-label">{{ ligne.libelle }}</span>
+              <span class="fin-ligne-val">
+                {{ ligne.quantite }} × {{ ligne.prix_unitaire | number:'1.0-0' }} =
+                {{ ligne.montant_ht | number:'1.0-0' }} F
+              </span>
+            </div>
+          </div>
+
+          <div class="finance-rows">
+            <div class="fin-row">
+              <span class="fin-label">Sous-total HT</span>
+              <span class="fin-val">{{ commande()!.montant_ht | number:'1.0-0' }} F</span>
+            </div>
+            <div class="fin-row discount" *ngIf="commande()!.montant_remise > 0">
+              <span class="fin-label">Remise ({{ commande()!.remise }}%)</span>
+              <span class="fin-val">- {{ commande()!.montant_remise | number:'1.0-0' }} F</span>
+            </div>
+            <div class="fin-row warn" *ngIf="commande()!.supplement_priorite > 0">
+              <span class="fin-label">Supplément ({{ commande()!.supplement_priorite }}%)</span>
+              <span class="fin-val">
+                + {{ (commande()!.montant_total - commande()!.montant_ht + commande()!.montant_remise) | number:'1.0-0' }} F
+              </span>
+            </div>
+          </div>
+
+          <div class="fin-total">
+            <span class="fin-total-label">Total</span>
+            <span class="fin-total-val">
+              {{ commande()!.montant_total | number:'1.0-0' }} F
+            </span>
+          </div>
+
+          <div class="fin-paiements">
+            <div class="fin-row paid">
+              <span class="fin-label">Déjà payé</span>
+              <span class="fin-val">{{ commande()!.montant_paye | number:'1.0-0' }} F</span>
+            </div>
+            <div class="fin-row solde" *ngIf="commande()!.solde > 0">
+              <span class="fin-label">Solde restant</span>
+              <span class="fin-val">{{ commande()!.solde | number:'1.0-0' }} F</span>
+            </div>
+            <div class="fin-row paid-full" *ngIf="commande()!.solde === 0">
+              <span class="fin-label">✓ Totalement soldée</span>
+            </div>
+          </div>
+
+          <!-- Paiement partiel -->
+          <div class="paiement-form">
+            <button class="pf-btn btn-primary"
+                    [routerLink]="['/caisse']"
+                    [queryParams]="{ commande_id: commande()!.id }">
+              💰 Encaisser
+            </button>
+          </div>
+
+          <!-- Reçu après paiement -->
+          <div class="recu-bar" *ngIf="commande()!.solde === 0 || dernierPaiement()">
+            <span>
+              {{ commande()!.solde === 0 ? '✓ Commande soldée' : '✓ Paiement enregistré' }}
+            </span>
+            <button class="btn-recu" (click)="imprimerRecu()">
+              🖨 Imprimer le reçu
+            </button>
+          </div>
+        </div>
+
+        <!-- Historique des statuts -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Historique</span>
+          </div>
+          <div class="statut-timeline">
+            <div class="timeline-item"
+                 *ngFor="let log of commande()!.statut_logs; let last = last">
+              <div class="tl-dot" [attr.data-s]="log.statut_apres"></div>
+              <div class="tl-line" *ngIf="!last"></div>
+              <div class="tl-content">
+                <div class="tl-statut">
+                  <span *ngIf="log.statut_avant">
+                    {{ statutLabel(log.statut_avant) }} →
+                  </span>
+                  <strong>{{ statutLabel(log.statut_apres) }}</strong>
+                </div>
+                <div class="tl-meta">
+                  {{ log.user ?? 'Système' }} ·
+                  {{ log.created_at | date:'dd/MM/yyyy HH:mm' }}
+                </div>
+                <div class="tl-comment" *ngIf="log.commentaire">
+                  {{ log.commentaire }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Modal confirmation statut -->
+  <div class="modal-overlay" *ngIf="pendingStatut()" (click)="pendingStatut.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <span>Confirmer le changement de statut</span>
+        <button (click)="pendingStatut.set(null)" class="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info">
+          Passer la commande à :
+          <span class="statut-badge" [attr.data-s]="pendingStatut()">
+            {{ statutLabel(pendingStatut()!) }}
+          </span>
+        </p>
+        <div class="field">
+          <label>Commentaire (optionnel)</label>
+          <textarea [formControl]="commentaireCtrl" rows="2"
+                    placeholder="Raison..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end">
+          <button class="btn-secondary" (click)="pendingStatut.set(null)">
+            Annuler
+          </button>
+          <button class="btn-primary" (click)="confirmerStatut()">
+            Confirmer
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

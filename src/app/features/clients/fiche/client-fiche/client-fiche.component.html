@@ -1,0 +1,268 @@
+<div class="page">
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a routerLink="/clients" class="bc-link">Clients</a>
+    <span class="bc-sep">›</span>
+    <span class="bc-current">{{ client()?.nom_complet ?? '...' }}</span>
+  </div>
+
+  <!-- Skeleton -->
+  <div *ngIf="loading()" class="skeleton-layout">
+    <div class="sk-side"></div>
+    <div class="sk-main"></div>
+  </div>
+
+  <!-- Contenu -->
+  <div *ngIf="!loading() && client()" class="layout">
+
+    <!-- ── Colonne gauche : Profil ─────────────────────────────────── -->
+    <div class="left-col">
+
+      <!-- Carte profil -->
+      <div class="card">
+        <div class="profile-top">
+          <div class="avatar-lg" [attr.data-type]="client()!.type">
+            {{ client()!.initiales }}
+          </div>
+          <div class="profile-name">{{ client()!.nom_complet }}</div>
+          <span class="type-badge" [attr.data-type]="client()!.type">
+              {{ typeLabel(client()!.type) }}
+            </span>
+          <span class="status-badge" [class.active]="client()!.actif">
+              {{ client()!.actif ? 'Actif' : 'Inactif' }}
+            </span>
+        </div>
+
+        <div class="info-list">
+          <div class="info-row" *ngIf="client()!.telephone">
+            <span class="info-label">Téléphone</span>
+            <a [href]="'tel:' + client()!.telephone" class="info-val link">
+              {{ client()!.telephone }}
+            </a>
+          </div>
+          <div class="info-row" *ngIf="client()!.telephone2">
+            <span class="info-label">Tél. 2</span>
+            <span class="info-val">{{ client()!.telephone2 }}</span>
+          </div>
+          <div class="info-row" *ngIf="client()!.email">
+            <span class="info-label">Email</span>
+            <a [href]="'mailto:' + client()!.email" class="info-val link">
+              {{ client()!.email }}
+            </a>
+          </div>
+          <div class="info-row" *ngIf="client()!.adresse">
+            <span class="info-label">Adresse</span>
+            <span class="info-val">{{ client()!.adresse }}, {{ client()!.ville }}</span>
+          </div>
+          <div class="info-row" *ngIf="client()!.nif">
+            <span class="info-label">NIF</span>
+            <span class="info-val mono">{{ client()!.nif }}</span>
+          </div>
+          <div class="info-row" *ngIf="client()!.rccm">
+            <span class="info-label">RCCM</span>
+            <span class="info-val mono">{{ client()!.rccm }}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Mode paiement</span>
+            <span class="info-val">{{ modeLabel(client()!.mode_paiement_prefere) }}</span>
+          </div>
+          <div class="info-row" *ngIf="client()!.delai_paiement > 0">
+            <span class="info-label">Délai paiement</span>
+            <span class="info-val">{{ client()!.delai_paiement }} jours</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Remise accordée</span>
+            <span class="info-val" [class.remise-ok]="client()!.remise > 0">
+                {{ client()!.remise > 0 ? client()!.remise + '%' : 'Aucune' }}
+              </span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Client depuis</span>
+            <span class="info-val">
+                {{ client()!.created_at | date:'MMMM yyyy' }}
+              </span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="card-actions">
+          <button class="btn-primary full"
+                  [routerLink]="['/commandes', 'nouvelle']"
+                  [queryParams]="{ client_id: client()!.id }">
+            + Nouvelle commande
+          </button>
+          <button class="btn-secondary full"
+                  *ngIf="authService.can('form:create')"
+                  [routerLink]="['/clients', client()!.id, 'modifier']">
+            Modifier la fiche
+          </button>
+          <button class="btn-danger full"
+                  *ngIf="authService.hasRole(['administrateur','superviseur'])"
+                  (click)="toggleActif()">
+            {{ client()!.actif ? 'Désactiver le client' : 'Activer le client' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Statistiques -->
+      <div class="card stats-card">
+        <div class="card-head"><span class="card-title">Statistiques</span></div>
+        <div class="stats-grid">
+          <div class="stat">
+            <div class="stat-val">{{ client()!.nb_commandes }}</div>
+            <div class="stat-label">Commandes</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">{{ client()!.ca_total | number:'1.0-0' }} F</div>
+            <div class="stat-label">CA total</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">
+              {{
+                client()!.nb_commandes > 0
+                  ? ((client()!.ca_total / client()!.nb_commandes) | number:'1.0-0') + ' F'
+                  : '—'
+              }}
+            </div>
+            <div class="stat-label">Moy. commande</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val">
+              {{
+                client()!.derniere_commande_at
+                  ? (client()!.derniere_commande_at | date:'dd/MM/yy')
+                  : '—'
+              }}
+            </div>
+            <div class="stat-label">Dernier achat</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Colonne droite : Onglets ───────────────────────────────── -->
+    <div class="right-col">
+
+      <!-- Onglets -->
+      <div class="tab-bar">
+        <button class="tab" [class.active]="activeTab() === 'commandes'"
+                (click)="activeTab.set('commandes')">
+          Commandes récentes
+        </button>
+        <button class="tab" [class.active]="activeTab() === 'notes'"
+                (click)="activeTab.set('notes')">
+          Notes internes
+          <span class="tab-count" *ngIf="notes().length > 0">
+              {{ notes().length }}
+            </span>
+        </button>
+        <button class="tab" [class.active]="activeTab() === 'info'"
+                (click)="activeTab.set('info')">
+          Informations
+        </button>
+      </div>
+
+      <!-- Tab : Commandes -->
+      <div class="card tab-content" *ngIf="activeTab() === 'commandes'">
+        <div class="empty-state" style="padding:40px">
+          <div class="empty-icon">📋</div>
+          <p class="empty-title">Historique des commandes</p>
+          <p class="empty-sub">Disponible dès le module Commandes développé</p>
+        </div>
+      </div>
+
+      <!-- Tab : Notes internes -->
+      <div class="card tab-content" *ngIf="activeTab() === 'notes'">
+
+        <!-- Formulaire ajout note -->
+        <div class="note-form">
+            <textarea
+              class="note-input"
+              placeholder="Ajouter une note interne (visible uniquement par l'équipe)..."
+              [formControl]="noteCtrl"
+              rows="3"
+            ></textarea>
+          <div class="note-form-footer">
+            <span class="char-count">{{ noteCtrl.value?.length ?? 0 }}/2000</span>
+            <button
+              class="btn-primary"
+              [disabled]="noteCtrl.invalid || savingNote()"
+              (click)="addNote()">
+              {{ savingNote() ? 'Envoi...' : 'Ajouter la note' }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Liste des notes -->
+        <div class="notes-list">
+          <div *ngIf="notes().length === 0" class="empty-state" style="padding:30px">
+            <p class="empty-sub">Aucune note pour ce client.</p>
+          </div>
+          <div class="note-item" *ngFor="let note of notes()">
+            <div class="note-header">
+              <span class="note-auteur">{{ note.auteur ?? 'Inconnu' }}</span>
+              <span class="note-date">
+                  {{ note.created_at | date:'dd/MM/yyyy à HH:mm' }}
+                </span>
+              <button
+                class="note-delete"
+                *ngIf="authService.isAdmin()"
+                (click)="deleteNote(note)">
+                ✕
+              </button>
+            </div>
+            <p class="note-contenu">{{ note.contenu }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab : Informations complètes -->
+      <div class="card tab-content" *ngIf="activeTab() === 'info'">
+        <div class="info-full">
+          <div class="info-section">
+            <h3 class="section-title">Coordonnées</h3>
+            <div class="info-row"><span class="info-label">Nom complet</span><span
+              class="info-val">{{ client()!.nom_complet }}</span></div>
+            <div class="info-row" *ngIf="client()!.denomination"><span class="info-label">Dénomination</span><span
+              class="info-val">{{ client()!.denomination }}</span></div>
+            <div class="info-row"><span class="info-label">Téléphone</span><span
+              class="info-val">{{ client()!.telephone }}</span></div>
+            <div class="info-row" *ngIf="client()!.telephone2"><span class="info-label">Téléphone 2</span><span
+              class="info-val">{{ client()!.telephone2 }}</span></div>
+            <div class="info-row" *ngIf="client()!.email"><span class="info-label">Email</span><span
+              class="info-val">{{ client()!.email }}</span></div>
+            <div class="info-row" *ngIf="client()!.adresse"><span class="info-label">Adresse</span><span
+              class="info-val">{{ client()!.adresse }}</span></div>
+            <div class="info-row"><span class="info-label">Ville</span><span
+              class="info-val">{{ client()!.ville ?? '—' }}</span></div>
+            <div class="info-row"><span class="info-label">Pays</span><span
+              class="info-val">{{ client()!.pays ?? '—' }}</span></div>
+          </div>
+          <div class="info-section" *ngIf="client()!.nif || client()!.rccm">
+            <h3 class="section-title">Informations légales</h3>
+            <div class="info-row" *ngIf="client()!.nif"><span class="info-label">NIF</span><span
+              class="info-val mono">{{ client()!.nif }}</span></div>
+            <div class="info-row" *ngIf="client()!.rccm"><span class="info-label">RCCM</span><span
+              class="info-val mono">{{ client()!.rccm }}</span></div>
+          </div>
+          <div class="info-section">
+            <h3 class="section-title">Conditions commerciales</h3>
+            <div class="info-row"><span class="info-label">Remise</span><span class="info-val">{{ client()!.remise }}
+              %</span></div>
+            <div class="info-row"><span class="info-label">Mode de paiement</span><span
+              class="info-val">{{ modeLabel(client()!.mode_paiement_prefere) }}</span></div>
+            <div class="info-row"><span class="info-label">Délai de paiement</span><span
+              class="info-val">{{ client()!.delai_paiement }} jours</span></div>
+          </div>
+          <div class="info-section" *ngIf="client()!.notes">
+            <h3 class="section-title">Notes générales</h3>
+            <p class="note-contenu" style="margin:0">{{ client()!.notes }}</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>

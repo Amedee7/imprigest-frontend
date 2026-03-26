@@ -1,0 +1,201 @@
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 18px
+}
+
+.page-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1C1C1C;
+  margin: 0
+}
+
+.page-sub {
+  font-size: 12px;
+  color: #888;
+  margin: 2px 0 0
+}
+
+.select-filter {
+  font-size: 12px;
+  padding: 8px 12px;
+  border: 0.5px solid #ccc;
+  border-radius: 8px;
+  background: white
+}
+
+.loading-msg {
+  text-align: center;
+  padding: 50px;
+  font-size: 13px;
+  color: #888
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px
+}
+
+.metric {
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 10px;
+  padding: 14px
+}
+
+.metric.danger {
+  border-color: #F7C1C1
+}
+
+.metric.warn {
+  border-color: #FAC775
+}
+
+.metric-label {
+  font-size: 11px;
+  color: #888;
+  margin-bottom: 6px
+}
+
+.metric-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1C1C1C
+}
+
+.card {
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 14px
+}
+
+.card-head {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid #eee
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1C1C1C
+}
+
+.card-body {
+  padding: 16px
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse
+}
+
+th {
+  font-size: 11px;
+  color: #888;
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 0.5px solid #eee;
+  background: #F4F7FA
+}
+
+td {
+  font-size: 12px;
+  padding: 10px 14px;
+  border-bottom: 0.5px solid #eee;
+  color: #1C1C1C
+}
+
+tr:last-child td {
+  border-bottom: none
+}
+
+.num {
+  text-align: right;
+  font-weight: 500
+}
+
+.center {
+  text-align: center
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px
+}
+
+.stat-row:last-child {
+  margin-bottom: 0
+}
+
+.stat-label {
+  width: 120px;
+  flex-shrink: 0
+}
+
+.stat-bar-wrap {
+  flex: 1;
+  height: 8px;
+  background: #F4F7FA;
+  border-radius: 4px;
+  overflow: hidden
+}
+
+.stat-bar {
+  height: 100%;
+  background: #1A3A5C;
+  border-radius: 4px;
+  transition: width .4s
+}
+
+.stat-count {
+  width: 36px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 500;
+  color: #1C1C1C
+}
+
+.badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500
+}
+
+.badge[data-s="brouillon"] {
+  background: #F4F7FA;
+  color: #555
+}
+
+.badge[data-s="en_attente"] {
+  background: #FAEEDA;
+  color: #633806
+}
+
+.badge[data-s="en_cours"] {
+  background: #E6F1FB;
+  color: #0C447C
+}
+
+.badge[data-s="termine"] {
+  background: #EAF3DE;
+  color: #27500A
+}
+
+.badge[data-s="livre"] {
+  background: #E1F5EE;
+  color: #085041
+}
+
+.badge[data-s="annule"] {
+  background: #FCEBEB;
+  color: #791F1F
+}

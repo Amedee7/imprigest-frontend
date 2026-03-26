@@ -1,0 +1,146 @@
+.login-shell {
+  min-height: 100vh;
+  background: #F4F7FA;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.login-card {
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 16px;
+  padding: 40px;
+  width: 100%;
+  max-width: 420px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.logo-icon {
+  width: 44px;
+  height: 44px;
+  background: #1A3A5C;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.logo-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1A3A5C;
+  margin: 0;
+}
+.logo-sub {
+  font-size: 12px;
+  color: #888;
+  margin: 0;
+}
+.form-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1C1C1C;
+  margin: 0 0 6px;
+}
+.form-sub {
+  font-size: 13px;
+  color: #888;
+  margin: 0 0 24px;
+}
+.alert-error {
+  background: #FCEBEB;
+  border: 0.5px solid #F7C1C1;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #791F1F;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #444;
+}
+input {
+  font-size: 14px;
+  padding: 10px 14px;
+  border: 0.5px solid #ccc;
+  border-radius: 8px;
+  outline: none;
+  transition: border-color .15s;
+  color: #1C1C1C;
+  width: 100%;
+  box-sizing: border-box;
+}
+input:focus { border-color: #1A3A5C; }
+input.error { border-color: #E24B4A; }
+.password-wrap {
+  position: relative;
+}
+.password-wrap input {
+  padding-right: 44px;
+}
+.toggle-pw {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 0;
+  line-height: 1;
+}
+.field-error {
+  font-size: 12px;
+  color: #E24B4A;
+}
+.btn-submit {
+  width: 100%;
+  background: #1A3A5C;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background .15s;
+}
+.btn-submit:hover:not(:disabled) { background: #2E6DA4; }
+.btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.loading-dots::after {
+  content: '...';
+  animation: dots 1.2s infinite;
+}
+@keyframes dots {
+  0%, 20% { content: '.'; }
+  40% { content: '..'; }
+  60%, 100% { content: '...'; }
+}
+.hint {
+  font-size: 12px;
+  color: #aaa;
+  text-align: center;
+  margin-top: 20px;
+}

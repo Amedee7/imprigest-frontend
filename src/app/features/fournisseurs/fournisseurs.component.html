@@ -1,0 +1,106 @@
+<div class="page">
+
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Fournisseurs</h1>
+      <p class="page-sub">{{ fournisseurs().length }} fournisseurs</p>
+    </div>
+    <button class="btn-primary" (click)="openForm()">+ Nouveau fournisseur</button>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div *ngIf="loading()">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3]"></div>
+    </div>
+
+    <div *ngIf="!loading() && fournisseurs().length === 0" class="empty-state">
+      <div style="font-size:36px">🏭</div>
+      <p class="empty-title">Aucun fournisseur enregistré</p>
+    </div>
+
+    <table *ngIf="!loading() && fournisseurs().length > 0">
+      <thead>
+      <tr>
+        <th>Nom</th>
+        <th>Téléphone</th>
+        <th>Email</th>
+        <th>NIF</th>
+        <th>Statut</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let f of fournisseurs()">
+        <td><strong>{{ f.nom }}</strong></td>
+        <td class="text-muted">{{ f.telephone ?? '—' }}</td>
+        <td class="text-muted">{{ f.email ?? '—' }}</td>
+        <td class="text-muted">{{ f.nif ?? '—' }}</td>
+        <td>
+              <span class="statut-badge" [class.active]="f.actif">
+                {{ f.actif ? 'Actif' : 'Inactif' }}
+              </span>
+        </td>
+        <td>
+          <div class="row-actions">
+            <button class="btn-act" (click)="openForm(f)">Modifier</button>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modal formulaire -->
+  <div class="modal-overlay" *ngIf="modal()" (click)="closeForm()">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="form">
+      <div class="modal-head">
+        <span>{{ editing() ? 'Modifier le fournisseur' : 'Nouveau fournisseur' }}</span>
+        <button class="modal-close" (click)="closeForm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Nom <span class="req">*</span></label>
+          <input formControlName="nom" placeholder="Nom de la société ou du particulier" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Téléphone</label>
+            <input formControlName="telephone" placeholder="+226 70 00 00 00" />
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input formControlName="email" type="email" placeholder="contact@example.com" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Adresse</label>
+            <input formControlName="adresse" placeholder="Quartier, ville..." />
+          </div>
+          <div class="field">
+            <label>NIF</label>
+            <input formControlName="nif" placeholder="Numéro fiscal" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea formControlName="notes" rows="2" placeholder="Délai de livraison, conditions..."></textarea>
+        </div>
+        <div class="field toggle-row">
+          <label>Fournisseur actif</label>
+          <label class="switch">
+            <input type="checkbox" formControlName="actif" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="closeForm()">Annuler</button>
+          <button class="btn-primary" [disabled]="form.invalid || saving()" (click)="save()">
+            {{ saving() ? 'Enregistrement...' : (editing() ? 'Mettre à jour' : 'Créer') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

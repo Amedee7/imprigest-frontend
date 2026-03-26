@@ -1,0 +1,212 @@
+<div class="page">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Clients</h1>
+      <p class="page-sub">{{ totalRecords() }} clients au total</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-secondary" (click)="exportCsv()">Exporter CSV</button>
+      <button class="btn-primary"
+              *ngIf="authService.can('clients:create')"
+              [routerLink]="['/clients', 'nouveau']">
+        + Nouveau client
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="toolbar">
+    <input pInputText type="text" class="search-input"
+           placeholder="Rechercher nom, téléphone, NIF..."
+           [formControl]="searchCtrl" />
+
+    <select class="select-filter" [formControl]="typeCtrl">
+      <option value="">Tous les types</option>
+      <option value="particulier">Particulier</option>
+      <option value="entreprise">Entreprise</option>
+      <option value="institution">Institution</option>
+    </select>
+
+    <div class="chip-group">
+      <button class="chip" [class.active]="activeFilter() === 'all'"
+              (click)="setFilter('all')">
+        Tous
+      </button>
+      <button class="chip" [class.active]="activeFilter() === 'actif'"
+              (click)="setFilter('actif')">
+        Actifs
+      </button>
+      <button class="chip" [class.active]="activeFilter() === 'inactif'"
+              (click)="setFilter('inactif')">
+        Inactifs
+      </button>
+    </div>
+  </div>
+
+  <!-- p-table avec lazy loading server-side -->
+  <div class="card">
+    <p-table
+      [value]="clients()"
+      [lazy]="true"
+      [loading]="loading()"
+      [paginator]="true"
+      [rows]="rows"
+      [rowsPerPageOptions]="[10, 15, 25, 50]"
+      [totalRecords]="totalRecords()"
+      [sortField]="sortField"
+      [sortOrder]="sortOrder"
+      (onLazyLoad)="onLazyLoad($event)"
+      [tableStyle]="{ 'min-width': '60rem' }"
+      styleClass="p-datatable-sm p-datatable-striped"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} sur {totalRecords} clients"
+      paginatorDropdownAppendTo="body"
+    >
+      <!-- Colonnes -->
+      <ng-template pTemplate="header">
+        <tr>
+          <th pSortableColumn="nom" style="min-width:200px">
+            Client <p-sortIcon field="nom" />
+          </th>
+          <th style="width:120px">Type</th>
+          <th style="width:140px">Téléphone</th>
+          <th pSortableColumn="nb_commandes" style="width:120px">
+            Commandes <p-sortIcon field="nb_commandes" />
+          </th>
+          <th pSortableColumn="ca_total" style="width:130px">
+            CA Total <p-sortIcon field="ca_total" />
+          </th>
+          <th style="width:80px">Remise</th>
+          <th pSortableColumn="derniere_commande_at" style="width:130px">
+            Dernier achat <p-sortIcon field="derniere_commande_at" />
+          </th>
+          <th style="width:90px">Statut</th>
+          <th style="width:170px">Actions</th>
+        </tr>
+      </ng-template>
+
+      <!-- Skeleton pendant le chargement -->
+      <ng-template pTemplate="loadingbody">
+        <tr *ngFor="let i of [1,2,3,4,5,6,7,8]">
+          <td><p-skeleton width="160px" height="14px" /></td>
+          <td><p-skeleton width="70px"  height="14px" /></td>
+          <td><p-skeleton width="100px" height="14px" /></td>
+          <td><p-skeleton width="40px"  height="14px" /></td>
+          <td><p-skeleton width="80px"  height="14px" /></td>
+          <td><p-skeleton width="40px"  height="14px" /></td>
+          <td><p-skeleton width="80px"  height="14px" /></td>
+          <td><p-skeleton width="50px"  height="14px" /></td>
+          <td><p-skeleton width="130px" height="14px" /></td>
+        </tr>
+      </ng-template>
+
+      <!-- Corps du tableau -->
+      <ng-template pTemplate="body" let-client>
+        <tr>
+          <!-- Client -->
+          <td>
+            <div class="client-cell">
+              <div class="avatar" [attr.data-type]="client.type">
+                {{ client.initiales }}
+              </div>
+              <div>
+                <div class="client-nom">{{ client.nom_complet }}</div>
+                <div class="client-email" *ngIf="client.email">
+                  {{ client.email }}
+                </div>
+              </div>
+            </div>
+          </td>
+
+          <!-- Type -->
+          <td>
+              <span class="type-badge" [attr.data-type]="client.type">
+                {{ typeLabel(client.type) }}
+              </span>
+          </td>
+
+          <!-- Téléphone -->
+          <td>{{ client.telephone }}</td>
+
+          <!-- Nb commandes -->
+          <td class="num">{{ client.nb_commandes }}</td>
+
+          <!-- CA Total -->
+          <td class="num">{{ client.ca_total | number:'1.0-0' }} F</td>
+
+          <!-- Remise -->
+          <td>
+              <span *ngIf="client.remise > 0" class="remise-badge">
+                -{{ client.remise }}%
+              </span>
+            <span *ngIf="client.remise === 0" class="text-muted">—</span>
+          </td>
+
+          <!-- Dernier achat -->
+          <td class="text-muted">
+            {{ client.derniere_commande_at
+            ? (client.derniere_commande_at | date:'dd/MM/yyyy')
+            : '—' }}
+          </td>
+
+          <!-- Statut -->
+          <td>
+              <span class="status-badge" [class.active]="client.actif">
+                {{ client.actif ? 'Actif' : 'Inactif' }}
+              </span>
+          </td>
+
+          <!-- Actions -->
+          <td>
+            <div class="actions">
+              <button class="btn-action view"
+                      [routerLink]="['/clients', client.id]"
+                      pTooltip="Voir la fiche">
+                Voir
+              </button>
+              <button class="btn-action edit"
+                      *ngIf="authService.can('clients:update')"
+                      [routerLink]="['/clients', client.id, 'modifier']"
+                      pTooltip="Modifier">
+                Modifier
+              </button>
+              <button class="btn-action toggle"
+                      *ngIf="authService.hasRole(['administrateur','superviseur'])"
+                      (click)="toggleActif(client)"
+                      [pTooltip]="client.actif ? 'Désactiver' : 'Activer'">
+                {{ client.actif ? 'Désactiver' : 'Activer' }}
+              </button>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- Vide -->
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="9">
+            <div class="empty-state">
+              <div class="empty-icon">👥</div>
+              <p class="empty-title">Aucun client trouvé</p>
+              <p class="empty-sub">Modifiez vos filtres ou créez un nouveau client</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- Footer récapitulatif -->
+      <ng-template pTemplate="footer" *ngIf="clients().length > 0">
+        <tr>
+          <td colspan="3" class="footer-lbl">Totaux page</td>
+          <td class="num footer-val">{{ totalCommandes() }}</td>
+          <td class="num footer-val">{{ totalCa() | number:'1.0-0' }} F</td>
+          <td colspan="4"></td>
+        </tr>
+      </ng-template>
+
+    </p-table>
+  </div>
+
+</div>

@@ -1,0 +1,227 @@
+<div class="page">
+
+  <!-- Breadcrumb -->
+  <div class="breadcrumb">
+    <a routerLink="/clients" class="bc-link">Clients</a>
+    <span class="bc-sep">›</span>
+    <span *ngIf="isEdit()">
+        <a [routerLink]="['/clients', clientId()]" class="bc-link">
+          {{ editClient()?.nom_complet }}
+        </a>
+        <span class="bc-sep">›</span>
+        <span class="bc-current">Modifier</span>
+      </span>
+    <span *ngIf="!isEdit()" class="bc-current">Nouveau client</span>
+  </div>
+
+  <div class="form-layout" [formGroup]="form">
+    <div class="form-main">
+
+      <!-- ── Identité ──────────────────────────────────────────────── -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step-badge">1</span>
+          <span class="card-title">Identité</span>
+        </div>
+        <div class="card-body" [formGroup]="form">
+
+          <!-- Type -->
+          <div class="field">
+            <label>Type de client <span class="req">*</span></label>
+            <div class="radio-group">
+              <label
+                class="radio-card"
+                *ngFor="let type of clientTypes"
+                [class.sel]="form.get('type')?.value === type"
+              >
+                <input type="radio" formControlName="type" [value]="type" hidden />
+                <span class="radio-icon" [attr.data-type]="type">
+                    {{ typeEmoji(type) }}
+                  </span>
+                {{ typeLabel(type) }}
+              </label>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Nom <span class="req">*</span></label>
+              <input formControlName="nom" placeholder="Nom de famille ou raison sociale"
+                     [class.err]="invalid('nom')" />
+              <span class="err-msg" *ngIf="invalid('nom')">Le nom est obligatoire.</span>
+            </div>
+            <div class="field" *ngIf="form.get('type')?.value === 'particulier'">
+              <label>Prénom</label>
+              <input formControlName="prenom" placeholder="Prénom" />
+            </div>
+            <div class="field" *ngIf="form.get('type')?.value !== 'particulier'">
+              <label>Dénomination commerciale</label>
+              <input formControlName="denomination" placeholder="Nom commercial si différent" />
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ── Coordonnées ───────────────────────────────────────────── -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step-badge">2</span>
+          <span class="card-title">Coordonnées</span>
+        </div>
+        <div class="card-body" [formGroup]="form">
+          <div class="field-row">
+            <div class="field">
+              <label>Téléphone principal <span class="req">*</span></label>
+              <input formControlName="telephone" placeholder="+226 70 00 00 00"
+                     [class.err]="invalid('telephone')" />
+              <span class="err-msg" *ngIf="invalid('telephone')">
+                  {{ getError('telephone') }}
+                </span>
+            </div>
+            <div class="field">
+              <label>Téléphone secondaire</label>
+              <input formControlName="telephone2" placeholder="+226 76 00 00 00" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input formControlName="email" type="email" placeholder="exemple@email.com"
+                   [class.err]="invalid('email')" />
+            <span class="err-msg" *ngIf="invalid('email')">Email invalide.</span>
+          </div>
+          <div class="field-row">
+            <div class="field" style="flex:2">
+              <label>Adresse</label>
+              <input formControlName="adresse" placeholder="Quartier, rue, secteur..." />
+            </div>
+            <div class="field">
+              <label>Ville</label>
+              <input formControlName="ville" placeholder="Ouagadougou" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Infos légales (entreprise/institution) ────────────────── -->
+      <div class="card" *ngIf="form.get('type')?.value !== 'particulier'">
+        <div class="card-head">
+          <span class="step-badge">3</span>
+          <span class="card-title">Informations légales</span>
+          <span class="optional-label">Optionnel</span>
+        </div>
+        <div class="card-body" [formGroup]="form">
+          <div class="field-row">
+            <div class="field">
+              <label>NIF (Numéro d'Identification Fiscale)</label>
+              <input formControlName="nif" placeholder="BF-..." />
+            </div>
+            <div class="field">
+              <label>RCCM (Registre du Commerce)</label>
+              <input formControlName="rccm" placeholder="OUA/XXXX/B/..." />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Conditions commerciales ───────────────────────────────── -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step-badge" [textContent]="form.get('type')?.value !== 'particulier' ? '4' : '3'"></span>
+          <span class="card-title">Conditions commerciales</span>
+        </div>
+        <div class="card-body" [formGroup]="form">
+          <div class="field-row">
+            <div class="field">
+              <label>Remise accordée (%)</label>
+              <input formControlName="remise" type="number" min="0" max="100"
+                     placeholder="0" />
+              <span class="hint">0 = pas de remise</span>
+            </div>
+            <div class="field">
+              <label>Mode de paiement préféré</label>
+              <select formControlName="mode_paiement_prefere">
+                <option *ngFor="let m of modePaiements" [value]="m.value">
+                  {{ m.label }}
+                </option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Délai de paiement (jours)</label>
+              <input formControlName="delai_paiement" type="number" min="0"
+                     placeholder="0" />
+              <span class="hint">0 = paiement immédiat</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Notes générales sur le client</label>
+            <textarea formControlName="notes" rows="3"
+                      placeholder="Informations importantes, habitudes, conditions spéciales...">
+              </textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Panneau latéral ───────────────────────────────────────── -->
+    <div class="form-side">
+      <div class="summary-card">
+        <div class="sum-head">
+            <span class="sum-title">
+              {{ isEdit() ? 'Modification' : 'Nouveau client' }}
+            </span>
+        </div>
+        <div class="sum-body">
+          <div class="sum-row">
+            <span class="sum-label">Type</span>
+            <span class="sum-val">
+                {{ typeLabel(form.get('type')?.value) }}
+              </span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-label">Nom</span>
+            <span class="sum-val">{{ form.get('nom')?.value || '—' }}</span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-label">Téléphone</span>
+            <span class="sum-val">{{ form.get('telephone')?.value || '—' }}</span>
+          </div>
+          <div class="sum-row">
+            <span class="sum-label">Remise</span>
+            <span class="sum-val">{{ form.get('remise')?.value || 0 }}%</span>
+          </div>
+        </div>
+
+        <!-- Statut actif -->
+        <div class="sum-toggle">
+          <label class="toggle-label">
+            <span>Client actif</span>
+            <label class="switch">
+              <input type="checkbox" formControlName="actif" />
+              <span class="slider"></span>
+            </label>
+          </label>
+        </div>
+
+        <div class="sum-actions">
+          <button
+            class="btn-primary full"
+            [disabled]="form.invalid || saving()"
+            (click)="submit()">
+            {{ saving() ? 'Enregistrement...' : (isEdit() ? 'Mettre à jour' : 'Créer le client') }}
+          </button>
+          <button class="btn-secondary full"
+                  [routerLink]="isEdit() ? ['/clients', clientId()] : ['/clients']">
+            Annuler
+          </button>
+        </div>
+
+        <!-- Erreur globale -->
+        <div class="alert-error" *ngIf="errorMessage()">
+          {{ errorMessage() }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

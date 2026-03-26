@@ -1,0 +1,586 @@
+.breadcrumb {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 16px
+}
+
+.bc-link {
+  color: #378ADD;
+  text-decoration: none
+}
+
+.bc-sep {
+  margin: 0 6px;
+  color: #ccc
+}
+
+.bc-current {
+  color: #1C1C1C
+}
+
+.skeleton-wrap {
+  display: grid;
+  grid-template-columns:1fr;
+  gap: 12px
+}
+
+.sk-header {
+  height: 60px;
+  background: #f0f0f0;
+  border-radius: 12px;
+  animation: shimmer 1.2s infinite
+}
+
+.sk-body {
+  height: 400px;
+  background: #f0f0f0;
+  border-radius: 12px;
+  animation: shimmer 1.2s infinite
+}
+
+@keyframes shimmer {
+  0%, 100% {
+    opacity: .6
+  }
+  50% {
+    opacity: 1
+  }
+}
+
+.cmd-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+  gap: 10px
+}
+
+.cmd-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap
+}
+
+.cmd-num {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1A3A5C;
+  font-family: monospace
+}
+
+.statut-badge {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-weight: 500
+}
+
+.statut-badge[data-s="brouillon"] {
+  background: #F4F7FA;
+  color: #555
+}
+
+.statut-badge[data-s="en_attente"] {
+  background: #FAEEDA;
+  color: #633806
+}
+
+.statut-badge[data-s="en_cours"] {
+  background: #E6F1FB;
+  color: #0C447C
+}
+
+.statut-badge[data-s="termine"] {
+  background: #EAF3DE;
+  color: #27500A
+}
+
+.statut-badge[data-s="livre"] {
+  background: #E1F5EE;
+  color: #085041
+}
+
+.statut-badge[data-s="annule"] {
+  background: #FCEBEB;
+  color: #791F1F
+}
+
+.retard-badge {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 10px;
+  background: #FCEBEB;
+  color: #791F1F;
+  font-weight: 500
+}
+
+.priorite-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 8px;
+  text-transform: capitalize
+}
+
+.priorite-badge[data-p="normale"] {
+  background: #F4F7FA;
+  color: #555
+}
+
+.priorite-badge[data-p="urgente"] {
+  background: #FAEEDA;
+  color: #633806
+}
+
+.priorite-badge[data-p="express"] {
+  background: #FCEBEB;
+  color: #791F1F
+}
+
+.cmd-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap
+}
+
+.transition-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500
+}
+
+.transition-btn[data-s="en_attente"] {
+  background: #FAEEDA;
+  color: #633806
+}
+
+.transition-btn[data-s="en_cours"] {
+  background: #E6F1FB;
+  color: #0C447C
+}
+
+.transition-btn[data-s="termine"] {
+  background: #EAF3DE;
+  color: #27500A
+}
+
+.transition-btn[data-s="livre"] {
+  background: #E1F5EE;
+  color: #085041
+}
+
+.transition-btn[data-s="annule"] {
+  background: #FCEBEB;
+  color: #791F1F
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #1C1C1C;
+  border: 0.5px solid #ccc;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 12px;
+  cursor: pointer
+}
+
+.btn-primary {
+  background: #1A3A5C;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500
+}
+
+.detail-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px
+}
+
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px
+}
+
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px
+}
+
+.card {
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 12px;
+  overflow: hidden
+}
+
+.card-head {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid #eee
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1C1C1C
+}
+
+.card-body {
+  padding: 14px 16px
+}
+
+.client-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px
+}
+
+.av {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #1A3A5C;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0
+}
+
+.cl-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1C1C1C
+}
+
+.cl-tel {
+  font-size: 12px;
+  color: #888
+}
+
+.cl-link {
+  margin-left: auto;
+  font-size: 12px;
+  color: #378ADD;
+  text-decoration: none;
+  white-space: nowrap
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 0.5px solid #f5f5f5
+}
+
+.info-row:last-child {
+  border-bottom: none
+}
+
+.info-label {
+  font-size: 12px;
+  color: #888
+}
+
+.info-val {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1C1C1C;
+  text-align: right
+}
+
+.info-val.overdue {
+  color: #E24B4A
+}
+
+.file-link {
+  font-size: 12px;
+  color: #378ADD;
+  text-decoration: none
+}
+
+.notes-text {
+  font-size: 12px;
+  color: #555;
+  line-height: 1.6;
+  margin: 0
+}
+
+.finance-card {
+}
+
+.finance-rows {
+  padding: 14px 16px
+}
+
+.fin-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 0.5px solid #f5f5f5
+}
+
+.fin-row:last-child {
+  border-bottom: none
+}
+
+.fin-row.discount .fin-val {
+  color: #27500A
+}
+
+.fin-row.warn .fin-val {
+  color: #633806
+}
+
+.fin-row.paid .fin-label, .fin-row.paid .fin-val {
+  color: #27500A;
+  font-weight: 500
+}
+
+.fin-row.paid-full .fin-label {
+  color: #27500A;
+  font-weight: 500
+}
+
+.fin-row.solde .fin-label, .fin-row.solde .fin-val {
+  color: #791F1F;
+  font-weight: 500
+}
+
+.fin-label {
+  font-size: 12px;
+  color: #888
+}
+
+.fin-val {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1C1C1C
+}
+
+.fin-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 12px 16px;
+  background: #EAF1F9;
+  border-top: 0.5px solid #ddd
+}
+
+.fin-total-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1A3A5C
+}
+
+.fin-total-val {
+  font-size: 20px;
+  font-weight: 700;
+  color: #1A3A5C
+}
+
+.fin-paiements {
+  padding: 10px 16px;
+  border-top: 0.5px solid #eee
+}
+
+.paiement-form {
+  padding: 10px 16px;
+  border-top: 0.5px solid #eee
+}
+
+.pf-row {
+  display: flex;
+  gap: 8px
+}
+
+.pf-input {
+  flex: 1;
+  font-size: 12px;
+  padding: 7px 10px;
+  border: 0.5px solid #ccc;
+  border-radius: 8px
+}
+
+.pf-btn {
+  background: #1A3A5C;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap
+}
+
+.pf-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed
+}
+
+.statut-timeline {
+  padding: 14px 16px
+}
+
+.timeline-item {
+  display: flex;
+  gap: 10px;
+  position: relative;
+  padding-bottom: 16px
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0
+}
+
+.tl-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-top: 3px
+}
+
+.tl-dot[data-s="en_attente"] {
+  background: #E8A020
+}
+
+.tl-dot[data-s="en_cours"] {
+  background: #378ADD
+}
+
+.tl-dot[data-s="termine"] {
+  background: #639922
+}
+
+.tl-dot[data-s="livre"] {
+  background: #1D9E75
+}
+
+.tl-dot[data-s="annule"] {
+  background: #E24B4A
+}
+
+.tl-dot[data-s="brouillon"] {
+  background: #aaa
+}
+
+.tl-line {
+  position: absolute;
+  left: 5px;
+  top: 16px;
+  bottom: 0;
+  width: 1px;
+  background: #eee
+}
+
+.tl-content {
+  flex: 1
+}
+
+.tl-statut {
+  font-size: 12px;
+  color: #1C1C1C;
+  font-weight: 500
+}
+
+.tl-meta {
+  font-size: 11px;
+  color: #aaa;
+  margin-top: 2px
+}
+
+.tl-comment {
+  font-size: 11px;
+  color: #555;
+  margin-top: 4px;
+  font-style: italic
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px
+}
+
+label {
+  font-size: 12px;
+  color: #555
+}
+
+textarea {
+  font-size: 12px;
+  padding: 8px;
+  border: 0.5px solid #ccc;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000
+}
+
+.modal {
+  background: white;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 420px;
+  overflow: hidden
+}
+
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  border-bottom: 0.5px solid #eee;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1C1C1C
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: #888;
+  padding: 0
+}
+
+.modal-body {
+  padding: 18px
+}
+
+.modal-info {
+  font-size: 13px;
+  color: #555;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap
+}

@@ -1,0 +1,107 @@
+<div class="page">
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Grille tarifaire</h1>
+      <p class="page-sub">{{ services().length }} services configurés</p>
+    </div>
+    <button class="btn-primary" (click)="openForm()">+ Nouveau service</button>
+  </div>
+
+  <div class="card">
+    <div *ngIf="loading()">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
+    </div>
+    <table *ngIf="!loading() && services().length > 0">
+      <thead>
+      <tr>
+        <th>Service</th><th>Catégorie</th><th>Unité</th>
+        <th>Prix unitaire</th><th>Tarifs dégressifs</th><th>Statut</th><th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let s of services()" [class.inactive]="!s.actif">
+        <td><strong>{{ s.nom }}</strong>
+          <div class="desc" *ngIf="s.description">{{ s.description }}</div>
+        </td>
+        <td><span class="cat-tag">{{ s.categorie }}</span></td>
+        <td class="muted">{{ s.unite }}</td>
+        <td class="num">{{ s.prix_unitaire | number:'1.0-0' }} F</td>
+        <td class="muted">
+          {{ s.tarifs_degressifs?.length ?? 0 }} palier(s)
+        </td>
+        <td>
+              <span class="statut-badge" [class.active]="s.actif">
+                {{ s.actif ? 'Actif' : 'Inactif' }}
+              </span>
+        </td>
+        <td>
+          <button class="btn-act" (click)="openForm(s)">Modifier</button>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+    <div *ngIf="!loading() && services().length === 0" class="empty">
+      <p>Aucun service configuré. Créez votre premier service.</p>
+    </div>
+  </div>
+
+  <!-- Modal formulaire -->
+  <div class="modal-overlay" *ngIf="modal()" (click)="closeForm()">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="form">
+      <div class="modal-head">
+        <span>{{ editing() ? 'Modifier le service' : 'Nouveau service' }}</span>
+        <button class="modal-close" (click)="closeForm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field">
+            <label>Nom du service <span class="req">*</span></label>
+            <input formControlName="nom" placeholder="Ex: Impression A4 couleur" />
+          </div>
+          <div class="field">
+            <label>Catégorie <span class="req">*</span></label>
+            <select formControlName="categorie">
+              <option value="">Choisir...</option>
+              <option value="impression">Impression</option>
+              <option value="photocopie">Photocopie</option>
+              <option value="saisie">Saisie</option>
+              <option value="calligraphie">Calligraphie</option>
+              <option value="recus_carnets">Reçus / Carnets</option>
+              <option value="reliure">Reliure</option>
+              <option value="plastification">Plastification</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Unité <span class="req">*</span></label>
+            <input formControlName="unite" placeholder="page, pièce, heure..." />
+          </div>
+          <div class="field">
+            <label>Prix unitaire (F) <span class="req">*</span></label>
+            <input type="number" formControlName="prix_unitaire" min="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <input formControlName="description" placeholder="Description courte (optionnel)" />
+        </div>
+        <div class="field toggle-row">
+          <label>Service actif</label>
+          <label class="switch">
+            <input type="checkbox" formControlName="actif" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="alert-error" *ngIf="error()">{{ error() }}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="closeForm()">Annuler</button>
+          <button class="btn-primary" [disabled]="form.invalid || saving()" (click)="save()">
+            {{ saving() ? 'Enregistrement...' : (editing() ? 'Mettre à jour' : 'Créer') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

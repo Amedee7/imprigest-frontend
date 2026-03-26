@@ -1,0 +1,447 @@
+
+.breadcrumb {
+  font-size: 12px;
+  color: #888;
+  margin-bottom: 16px;
+}
+
+.bc-link {
+  color: #378ADD;
+  text-decoration: none;
+}
+
+.bc-sep {
+  margin: 0 6px;
+  color: #ccc;
+}
+
+.bc-current {
+  color: #1C1C1C;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+}
+
+.left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.card {
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+
+.card-head {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid #eee;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1C1C1C;
+}
+
+.profile-top {
+  padding: 20px 16px;
+  text-align: center;
+  border-bottom: 0.5px solid #eee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.avatar-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.avatar-lg[data-type="particulier"] {
+  background: #E6F1FB;
+  color: #0C447C;
+}
+
+.avatar-lg[data-type="entreprise"] {
+  background: #EAF3DE;
+  color: #27500A;
+}
+
+.avatar-lg[data-type="institution"] {
+  background: #FAEEDA;
+  color: #633806;
+}
+
+.profile-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1C1C1C;
+}
+
+.type-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.type-badge[data-type="particulier"] {
+  background: #E6F1FB;
+  color: #0C447C;
+}
+
+.type-badge[data-type="entreprise"] {
+  background: #EAF3DE;
+  color: #27500A;
+}
+
+.type-badge[data-type="institution"] {
+  background: #FAEEDA;
+  color: #633806;
+}
+
+.status-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+  background: #FCEBEB;
+  color: #791F1F;
+}
+
+.status-badge.active {
+  background: #EAF3DE;
+  color: #27500A;
+}
+
+.info-list {
+  padding: 12px 0;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 6px 16px;
+  border-bottom: 0.5px solid #f5f5f5;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  font-size: 11px;
+  color: #888;
+  flex-shrink: 0;
+}
+
+.info-val {
+  font-size: 12px;
+  color: #1C1C1C;
+  font-weight: 500;
+  text-align: right;
+}
+
+.info-val.link {
+  color: #378ADD;
+  text-decoration: none;
+}
+
+.info-val.mono {
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.remise-ok {
+  color: #27500A;
+}
+
+.card-actions {
+  padding: 14px 16px;
+  border-top: 0.5px solid #eee;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.btn-primary {
+  background: #1A3A5C;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 12px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.btn-secondary {
+  background: transparent;
+  color: #1C1C1C;
+  border: 0.5px solid #ccc;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.btn-danger {
+  background: #FCEBEB;
+  color: #791F1F;
+  border: 0.5px solid #F7C1C1;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.full {
+  width: 100%;
+}
+
+.stats-card .card-head {
+  padding: 10px 16px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+.stat {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid #eee;
+  border-right: 0.5px solid #eee;
+}
+
+.stat:nth-child(2n) {
+  border-right: none;
+}
+
+.stat:nth-child(n+3) {
+  border-bottom: none;
+}
+
+.stat-val {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1C1C1C;
+}
+
+.stat-label {
+  font-size: 11px;
+  color: #888;
+  margin-top: 2px;
+}
+
+.tab-bar {
+  display: flex;
+  background: white;
+  border: 0.5px solid #ddd;
+  border-radius: 12px 12px 0 0;
+  border-bottom: none;
+  overflow: hidden;
+}
+
+.tab {
+  flex: 1;
+  padding: 11px 14px;
+  font-size: 12px;
+  color: #888;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  border-bottom: 2.5px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.tab.active {
+  color: #1A3A5C;
+  border-bottom-color: #1A3A5C;
+  font-weight: 500;
+  background: white;
+}
+
+.tab-count {
+  background: #E6F1FB;
+  color: #0C447C;
+  border-radius: 10px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.tab-content {
+  border-radius: 0 0 12px 12px;
+  margin-bottom: 0;
+}
+
+.note-form {
+  padding: 14px 16px;
+  border-bottom: 0.5px solid #eee;
+}
+
+.note-input {
+  width: 100%;
+  font-size: 12px;
+  padding: 10px;
+  border: 0.5px solid #ccc;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.note-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.char-count {
+  font-size: 11px;
+  color: #aaa;
+}
+
+.notes-list {
+  padding: 4px 0;
+}
+
+.note-item {
+  padding: 12px 16px;
+  border-bottom: 0.5px solid #eee;
+}
+
+.note-item:last-child {
+  border-bottom: none;
+}
+
+.note-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.note-auteur {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1C1C1C;
+}
+
+.note-date {
+  font-size: 11px;
+  color: #aaa;
+  flex: 1;
+}
+
+.note-delete {
+  background: none;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 4px;
+}
+
+.note-delete:hover {
+  color: #E24B4A;
+}
+
+.note-contenu {
+  font-size: 12px;
+  color: #444;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.info-full {
+  padding: 16px;
+}
+
+.info-section {
+  margin-bottom: 20px;
+}
+
+.info-section:last-child {
+  margin-bottom: 0;
+}
+
+.section-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin: 0 0 10px;
+}
+
+.empty-state {
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.empty-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #444;
+  margin: 0 0 4px;
+}
+
+.empty-sub {
+  font-size: 12px;
+  color: #aaa;
+  margin: 0;
+}
+
+.skeleton-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 16px;
+}
+
+.sk-side, .sk-main {
+  height: 400px;
+  background: #f0f0f0;
+  border-radius: 12px;
+  animation: shimmer 1.2s infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% {
+    opacity: .6
+  }
+  50% {
+    opacity: 1
+  }
+}

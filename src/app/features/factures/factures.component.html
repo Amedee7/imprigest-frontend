@@ -1,0 +1,191 @@
+<div class="page">
+
+  <!-- Header -->
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Factures</h1>
+      <p class="page-sub">{{ meta()?.total ?? 0 }} factures</p>
+    </div>
+  </div>
+
+  <!-- Métriques -->
+  <div class="metrics" *ngIf="meta()">
+    <div class="metric" [class.danger]="(meta()!.total_impaye) > 0">
+      <div class="metric-label">Total impayé</div>
+      <div class="metric-val">{{ meta()!.total_impaye | number:'1.0-0' }} F</div>
+    </div>
+    <div class="metric" [class.warn]="(meta()!.nb_en_retard) > 0">
+      <div class="metric-label">En retard</div>
+      <div class="metric-val">{{ meta()!.nb_en_retard }}</div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="toolbar">
+    <input class="search-input" type="text" placeholder="N° facture, client..." [formControl]="searchCtrl" />
+    <select class="select-filter" [formControl]="statutCtrl">
+      <option value="">Tous les statuts</option>
+      <option value="emise">Émise</option>
+      <option value="partiellement_payee">Part. payée</option>
+      <option value="payee">Payée</option>
+      <option value="annulee">Annulée</option>
+    </select>
+    <label class="check-label">
+      <input type="checkbox" [formControl]="retardCtrl" /> En retard seulement
+    </label>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div *ngIf="loading()">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4]"></div>
+    </div>
+
+    <div *ngIf="!loading() && factures().length === 0" class="empty-state">
+      <div style="font-size:36px">🧾</div>
+      <p class="empty-title">Aucune facture</p>
+    </div>
+
+    <table *ngIf="!loading() && factures().length > 0">
+      <thead>
+      <tr>
+        <th>N° Facture</th>
+        <th>Client</th>
+        <th>Commande</th>
+        <th>Total TTC</th>
+        <th>Payé</th>
+        <th>Solde</th>
+        <th>Émise le</th>
+        <th>Échéance</th>
+        <th>Statut</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let f of factures()" [class.row-retard]="f.est_en_retard">
+        <td class="num-badge">{{ f.numero }}</td>
+        <td>{{ f.client?.nom_complet ?? '—' }}</td>
+        <td>
+          <span *ngIf="f.commande_numero" class="cmd-link">{{ f.commande_numero }}</span>
+          <span *ngIf="!f.commande_numero" class="text-muted">—</span>
+        </td>
+        <td class="num">{{ f.montant_ttc | number:'1.0-0' }} F</td>
+        <td class="num paid">{{ f.montant_paye | number:'1.0-0' }} F</td>
+        <td>
+          <span *ngIf="f.solde > 0" class="solde-badge">{{ f.solde | number:'1.0-0' }} F</span>
+          <span *ngIf="f.solde === 0" class="paid-badge">Soldée</span>
+        </td>
+        <td class="text-muted">{{ f.date_emission | date:'dd/MM/yy' }}</td>
+        <td [class.overdue]="f.est_en_retard">
+          {{ f.date_echeance ? (f.date_echeance | date:'dd/MM/yy') : '—' }}
+        </td>
+        <td>
+          <span class="statut-badge" [attr.data-s]="f.statut">{{ f.statut_label }}</span>
+        </td>
+        <td>
+          <div class="row-actions">
+            <button class="btn-act view" (click)="openDetail(f)">Voir</button>
+            <button class="btn-act pay"
+                    *ngIf="f.solde > 0 && f.statut !== 'annulee'"
+                    (click)="openPaiement(f)">
+              Encaisser
+            </button>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="meta() && meta()!.last_page > 1">
+      <span class="page-info">{{ meta()!.current_page }} / {{ meta()!.last_page }}</span>
+      <div class="page-btns">
+        <button class="page-btn" [disabled]="page() === 1" (click)="goPage(page()-1)">‹</button>
+        <button class="page-btn" [disabled]="page() === meta()!.last_page" (click)="goPage(page()+1)">›</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal détail facture -->
+  <div class="modal-overlay" *ngIf="detailFacture()" (click)="detailFacture.set(null)">
+    <div class="modal modal-large" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <span>{{ detailFacture()!.numero }}</span>
+        <button class="modal-close" (click)="detailFacture.set(null)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-section">
+            <h3 class="section-title">Client</h3>
+            <p class="detail-val">{{ detailFacture()!.client?.nom_complet }}</p>
+            <p class="detail-sub">{{ detailFacture()!.client?.telephone }}</p>
+          </div>
+          <div class="detail-section">
+            <h3 class="section-title">Montants</h3>
+            <div class="fin-row"><span>Sous-total HT</span><span>{{ detailFacture()!.montant_ht | number:'1.0-0' }} F</span></div>
+            <div class="fin-row disc" *ngIf="detailFacture()!.montant_remise > 0">
+              <span>Remise</span><span>- {{ detailFacture()!.montant_remise | number:'1.0-0' }} F</span>
+            </div>
+            <div class="fin-row total"><span>Total TTC</span><span>{{ detailFacture()!.montant_ttc | number:'1.0-0' }} F</span></div>
+            <div class="fin-row paid"><span>Payé</span><span>{{ detailFacture()!.montant_paye | number:'1.0-0' }} F</span></div>
+            <div class="fin-row solde" *ngIf="detailFacture()!.solde > 0">
+              <span>Solde dû</span><span>{{ detailFacture()!.solde | number:'1.0-0' }} F</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="section-title" style="margin-top:16px">Historique des paiements</h3>
+        <div *ngIf="!detailFacture()!.paiements?.length" class="text-muted" style="font-size:12px">
+          Aucun paiement enregistré.
+        </div>
+        <div class="paiement-item" *ngFor="let p of detailFacture()!.paiements">
+          <span class="text-muted">{{ p.paye_le | date:'dd/MM/yyyy HH:mm' }}</span>
+          <span>{{ p.mode_paiement }}</span>
+          <span *ngIf="p.reference" class="text-muted">{{ p.reference }}</span>
+          <span class="paid-amount">{{ p.montant | number:'1.0-0' }} F</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal paiement -->
+  <div class="modal-overlay" *ngIf="paiementFacture()" (click)="paiementFacture.set(null)">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="payForm">
+      <div class="modal-head">
+        <span>Encaisser — {{ paiementFacture()!.numero }}</span>
+        <button class="modal-close" (click)="paiementFacture.set(null)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="solde-info">
+          Solde restant dû : <strong>{{ paiementFacture()!.solde | number:'1.0-0' }} F</strong>
+        </div>
+        <div class="field">
+          <label>Montant à encaisser <span class="req">*</span></label>
+          <input type="number" formControlName="montant" [max]="paiementFacture()!.solde" min="1" />
+        </div>
+        <div class="field">
+          <label>Mode de paiement <span class="req">*</span></label>
+          <select formControlName="mode_paiement">
+            <option value="especes">💵 Espèces</option>
+            <option value="orange_money">📱 Orange Money</option>
+            <option value="moov_money">📱 Moov Money</option>
+            <option value="virement">🏦 Virement</option>
+            <option value="cheque">📝 Chèque</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Référence</label>
+          <input formControlName="reference" placeholder="N° chèque, référence..." />
+        </div>
+        <div class="alert-error" *ngIf="payError()">{{ payError() }}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="paiementFacture.set(null)">Annuler</button>
+          <button class="btn-primary" [disabled]="payForm.invalid || savingPay()" (click)="savePaiement()">
+            {{ savingPay() ? 'Enregistrement...' : 'Valider le paiement' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,341 @@
+<div class="page">
+
+  <div class="breadcrumb">
+    <a routerLink="/commandes" class="bc-link">Commandes</a>
+    <span class="bc-sep">›</span>
+    <span class="bc-current">Nouvelle commande</span>
+  </div>
+
+  <div class="form-layout">
+    <div class="form-main">
+
+      <!-- Étape 1 : Client -->
+      <div class="card">
+        <div class="card-head">
+          <span class="step-badge">1</span>
+          <span class="card-title">Client</span>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <label>Rechercher un client <span class="req">*</span></label>
+            <input type="text" [formControl]="clientSearchCtrl"
+                   placeholder="Nom, téléphone..."
+                   [class.err]="!selectedClient() && form.get('client_id')?.touched" />
+            <div class="suggestions" *ngIf="clientSuggestions().length > 0">
+              <div class="suggestion-item"
+                   *ngFor="let s of clientSuggestions()"
+                   (click)="selectClient(s)">
+                <div class="s-av">{{ s.initiales }}</div>
+                <div>
+                  <div class="s-name">{{ s.nom_complet }}</div>
+                  <div class="s-info">{{ s.telephone }} · {{ s.type }}</div>
+                </div>
+                <span *ngIf="s.remise > 0" class="s-remise">-{{ s.remise }}%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="client-selected" *ngIf="selectedClient()">
+            <div class="cs-av">{{ selectedClient()!.initiales }}</div>
+            <div class="cs-info">
+              <div class="cs-name">{{ selectedClient()!.nom_complet }}</div>
+              <div class="cs-sub">
+                {{ selectedClient()!.telephone }}
+                <span *ngIf="selectedClient()!.remise > 0" class="remise-tag">
+                  Remise {{ selectedClient()!.remise }}%
+                </span>
+              </div>
+            </div>
+            <button class="cs-remove" (click)="clearClient()">✕</button>
+          </div>
+
+          <div class="field-hint" *ngIf="!selectedClient()">
+            Client introuvable ?
+            <a routerLink="/clients/nouveau" class="link">Créer un nouveau client</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Étape 2 : Prestations -->
+      <div class="card" [formGroup]="form">
+        <div class="card-head">
+          <span class="step-badge">2</span>
+          <span class="card-title">Prestations</span>
+          <button type="button" class="btn-add-ligne" (click)="ajouterLigne()">
+            + Ajouter une prestation
+          </button>
+        </div>
+        <div class="card-body">
+
+          <div *ngFor="let ligne of lignes(); let idx = index" class="ligne-prestation" [class.active]="ligneActive() === idx">
+
+            <div class="ligne-header" (click)="ligneActive.set(idx)">
+              <span class="ligne-num">Prestation {{ idx + 1 }}</span>
+              <button type="button" class="btn-remove-ligne" *ngIf="lignes().length > 1"
+                      (click)="supprimerLigne(idx)">✕</button>
+            </div>
+
+            <div class="ligne-content" *ngIf="ligneActive() === idx">
+
+              <div class="field">
+                <label>Catégorie</label>
+                <div class="cat-grid">
+                  <button type="button" class="cat-btn"
+                          *ngFor="let cat of categories"
+                          [class.sel]="selectedCategorie(idx) === cat.value"
+                          (click)="setCategorie(idx, cat.value)">
+                    <span class="cat-icon">{{ cat.icon }}</span>
+                    {{ cat.label }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="field" *ngIf="selectedCategorie(idx)">
+                <label>Service <span class="req">*</span></label>
+
+                <div class="service-list" *ngIf="filteredServices(idx).length > 0">
+                  <div class="service-item"
+                       *ngFor="let s of filteredServices(idx)"
+                       [class.sel]="ligne.service_id === s.id"
+                       (click)="selectService(idx, s)">
+                    <div class="si-name">{{ s.nom }}</div>
+                    <div class="si-prix">
+                      {{ s.prix_unitaire | number:'1.0-0' }} F/{{ s.unite }}
+                    </div>
+                  </div>
+                </div>
+
+                <div *ngIf="filteredServices(idx).length === 0" class="no-service-box">
+                  <div class="field-row">
+                    <div class="field">
+                      <label>Libellé <span class="req">*</span></label>
+                      <input [(ngModel)]="ligne.libelle_libre"
+                             [ngModelOptions]="{standalone: true}"
+                             placeholder="Ex: Découpe sur mesure..." />
+                    </div>
+                    <div class="field">
+                      <label>Prix unitaire (F) <span class="req">*</span></label>
+                      <input type="number" [(ngModel)]="ligne.prix_unitaire_libre"
+                             [ngModelOptions]="{standalone: true}"
+                             min="0" placeholder="0" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <ng-container *ngIf="showFormatOptions(idx)">
+                <div class="field-row">
+                  <div class="field">
+                    <label>Format</label>
+                    <select [(ngModel)]="ligne.format" [ngModelOptions]="{standalone: true}">
+                      <option *ngFor="let f of formats" [value]="f.value">{{ f.label }}</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Couleur</label>
+                    <div class="radio-row">
+                      <label class="radio-opt" [class.sel]="ligne.couleur === 'nb'">
+                        <input type="radio" [(ngModel)]="ligne.couleur" [ngModelOptions]="{standalone: true}" value="nb" hidden />
+                        Noir & blanc
+                      </label>
+                      <label class="radio-opt" [class.sel]="ligne.couleur === 'couleur'">
+                        <input type="radio" [(ngModel)]="ligne.couleur" [ngModelOptions]="{standalone: true}" value="couleur" hidden />
+                        Couleur
+                      </label>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Impression</label>
+                    <div class="radio-row">
+                      <label class="radio-opt" [class.sel]="ligne.recto_verso === 'recto'">
+                        <input type="radio" [(ngModel)]="ligne.recto_verso" [ngModelOptions]="{standalone: true}" value="recto" hidden />
+                        Recto
+                      </label>
+                      <label class="radio-opt" [class.sel]="ligne.recto_verso === 'recto_verso'">
+                        <input type="radio" [(ngModel)]="ligne.recto_verso" [ngModelOptions]="{standalone: true}" value="recto_verso" hidden />
+                        Recto-Verso
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+
+              <div class="field-row">
+                <div class="field">
+                  <label>Quantité <span class="req">*</span></label>
+                  <input type="number" [(ngModel)]="ligne.quantite"
+                         [ngModelOptions]="{standalone: true}"
+                         min="1" (change)="updateLigne(idx, { quantite: ligne.quantite })" />
+                </div>
+                <div class="field" *ngIf="showNbPages(idx)">
+                  <label>Nombre de pages</label>
+                  <input type="number" [(ngModel)]="form.value.nb_pages"
+                         formControlName="nb_pages" min="1" />
+                </div>
+              </div>
+
+              <div class="ligne-prix" *ngIf="ligneCalculs().get(idx) as calc">
+                <div class="ligne-prix-detail">
+                  <span>Prix unitaire: {{ calc.calcul.prix_unitaire | number:'1.0-0' }} F</span>
+                  <span>Sous-total: {{ calc.calcul.montant_ht | number:'1.0-0' }} F</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Étape 3 : Livraison & Priorité -->
+      <div class="card" [formGroup]="form">
+        <div class="card-head">
+          <span class="step-badge">3</span>
+          <span class="card-title">Livraison & Priorité</span>
+        </div>
+        <div class="card-body">
+          <div class="field-row">
+            <div class="field">
+              <label>Priorité <span class="req">*</span></label>
+              <div class="radio-col">
+                <label class="radio-card-full"
+                       *ngFor="let p of priorites"
+                       [class.sel]="form.get('priorite')?.value === p.value">
+                  <input type="radio" formControlName="priorite" [value]="p.value" hidden />
+                  <div>
+                    <strong>{{ p.label }}</strong>
+                    <span *ngIf="p.supplement > 0" class="supp-tag">+{{ p.supplement }}%</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+            <div class="field">
+              <label>Date de livraison souhaitée</label>
+              <input type="date" formControlName="date_livraison_souhaitee" />
+              <span class="hint">Laissez vide si pas de délai précis</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Fichier source (PDF, Word, Image)</label>
+            <div class="upload-zone" (click)="fileInput.click()">
+              <div *ngIf="!selectedFile()">
+                <div style="font-size:22px;margin-bottom:4px">📎</div>
+                <div class="upload-text">Cliquer pour importer</div>
+                <div class="upload-hint">PDF, DOCX, JPG, PNG — max 20 Mo</div>
+              </div>
+              <div *ngIf="selectedFile()" class="file-selected">
+                <span>📄 {{ selectedFile()!.name }}</span>
+                <button type="button" (click)="$event.stopPropagation(); clearFile()">✕</button>
+              </div>
+            </div>
+            <input #fileInput type="file" hidden
+                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                   (change)="onFileChange($event)" />
+          </div>
+
+          <div class="field">
+            <label>Notes internes (non visibles par le client)</label>
+            <textarea formControlName="notes_internes" rows="2"
+                      placeholder="Instructions pour l'équipe...">
+            </textarea>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Panneau de calcul en temps réel -->
+    <div class="form-side">
+      <div class="calc-card" [class.loading]="calcLoading()">
+        <div class="calc-head">Récapitulatif & Prix</div>
+
+        <div class="calc-body">
+          <div class="calc-row">
+            <span class="calc-label">Client</span>
+            <span class="calc-val">
+              {{ selectedClient()?.nom_complet ?? '—' }}
+            </span>
+          </div>
+          <div class="calc-row">
+            <span class="calc-label">Prestations</span>
+            <span class="calc-val">{{ lignes().length }} service(s)</span>
+          </div>
+          <div class="calc-row">
+            <span class="calc-label">Priorité</span>
+            <span class="calc-val">{{ form.get('priorite')?.value }}</span>
+          </div>
+
+          <div class="calc-divider"></div>
+
+          <ng-container *ngIf="calculResult()">
+            <div class="calc-row" *ngIf="calculResult()!.remise > 0">
+              <span class="calc-label">Remise ({{ calculResult()!.remise }}%)</span>
+              <span class="calc-val discount">
+                - {{ calculResult()!.calcul.montant_remise | number:'1.0-0' }} F
+              </span>
+            </div>
+            <div class="calc-row" *ngIf="calculResult()!.calcul.supplement_priorite > 0">
+              <span class="calc-label">
+                Supplément {{ form.get('priorite')?.value }}
+                (+{{ calculResult()!.calcul.supplement_priorite }}%)
+              </span>
+              <span class="calc-val warn">
+                + {{ (calculResult()!.calcul.montant_total - calculResult()!.calcul.montant_ht + calculResult()!.calcul.montant_remise) | number:'1.0-0' }} F
+              </span>
+            </div>
+          </ng-container>
+
+          <div class="calc-divider"></div>
+
+          <div class="calc-row">
+            <span class="calc-label">Avance versée</span>
+            <input type="number" class="avance-input"
+                   [formControl]="avanceCtrl" min="0"
+                   [max]="calculResult()?.calcul?.montant_total ?? 0"
+                   placeholder="0" />
+          </div>
+        </div>
+
+        <div class="calc-total">
+          <span class="calc-total-label">Total à payer</span>
+          <span class="calc-total-val">
+            {{ calculResult()?.calcul?.montant_total ?? 0 | number:'1.0-0' }} F
+          </span>
+        </div>
+
+        <div class="calc-solde" *ngIf="(avanceCtrl.value ?? 0) > 0">
+          <span>Solde restant dû</span>
+          <span class="solde-val">
+            {{ (calculResult()?.calcul?.montant_total ?? 0) - (avanceCtrl.value ?? 0) | number:'1.0-0' }} F
+          </span>
+        </div>
+
+        <div class="calc-statut">
+          <label class="toggle-row">
+            <span>Enregistrer comme brouillon</span>
+            <label class="switch">
+              <input type="checkbox" [formControl]="brouillonCtrl" />
+              <span class="slider"></span>
+            </label>
+          </label>
+        </div>
+
+        <div class="calc-actions">
+          <button class="btn-primary full"
+                  [disabled]="!canSubmit() || saving()"
+                  (click)="submit()">
+            {{ saving() ? 'Enregistrement...' : 'Créer la commande' }}
+          </button>
+          <button class="btn-secondary full" routerLink="/commandes">
+            Annuler
+          </button>
+        </div>
+
+        <div class="alert-error" *ngIf="errorMessage()">
+          {{ errorMessage() }}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

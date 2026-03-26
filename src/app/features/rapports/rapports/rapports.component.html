@@ -1,0 +1,73 @@
+<div class="page">
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Rapports</h1>
+      <p class="page-sub">Analyse de l'activité de l'imprimerie</p>
+    </div>
+    <select class="select-filter" [formControl]="periodeCtrl">
+      <option value="jour">Aujourd'hui</option>
+      <option value="semaine">Cette semaine</option>
+      <option value="mois" selected>Ce mois</option>
+      <option value="annee">Cette année</option>
+    </select>
+  </div>
+
+  <div *ngIf="loading()" class="loading-msg">Chargement des statistiques...</div>
+
+  <div *ngIf="stats() && !loading()">
+
+    <!-- Métriques principales -->
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Chiffre d'affaires</div>
+        <div class="metric-val">{{ stats()!.ca_total | number:'1.0-0' }} F</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Commandes</div>
+        <div class="metric-val">{{ stats()!.nb_commandes }}</div>
+      </div>
+      <div class="metric" [class.danger]="stats()!.montant_impaye > 0">
+        <div class="metric-label">Impayés</div>
+        <div class="metric-val">{{ stats()!.montant_impaye | number:'1.0-0' }} F</div>
+      </div>
+      <div class="metric" [class.warn]="stats()!.nb_en_retard > 0">
+        <div class="metric-label">En retard</div>
+        <div class="metric-val">{{ stats()!.nb_en_retard }}</div>
+      </div>
+    </div>
+
+    <!-- Répartition par statut -->
+    <div class="card">
+      <div class="card-head"><span class="card-title">Répartition par statut</span></div>
+      <div class="card-body">
+        <div class="stat-row" *ngFor="let item of statutItems()">
+          <div class="stat-label">
+            <span class="badge" [attr.data-s]="item.statut">{{ item.label }}</span>
+          </div>
+          <div class="stat-bar-wrap">
+            <div class="stat-bar" [style.width.%]="item.pct"></div>
+          </div>
+          <div class="stat-count">{{ item.count }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top services -->
+    <div class="card" *ngIf="stats()!.par_service?.length > 0">
+      <div class="card-head"><span class="card-title">Top services</span></div>
+      <table>
+        <thead>
+        <tr><th>Service</th><th>Nb commandes</th><th>CA</th></tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let s of stats()!.par_service">
+          <td>{{ s.service }}</td>
+          <td class="center">{{ s.nb }}</td>
+          <td class="num">{{ s.ca | number:'1.0-0' }} F</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+</div>

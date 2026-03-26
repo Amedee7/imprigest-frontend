@@ -1,0 +1,216 @@
+<div class="page">
+
+  <!-- Header -->
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Gestion des stocks</h1>
+      <p class="page-sub">{{ meta()?.total ?? 0 }} produits</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-secondary" (click)="openMouvement('entree')">+ Entrée de stock</button>
+      <button class="btn-primary" (click)="openForm()">+ Nouveau produit</button>
+    </div>
+  </div>
+
+  <!-- Métriques -->
+  <div class="metrics">
+    <div class="metric" [class.danger]="(meta()?.nb_critique ?? 0) > 0">
+      <div class="metric-val">{{ meta()?.nb_critique ?? 0 }}</div>
+      <div class="metric-label">Critiques</div>
+    </div>
+    <div class="metric" [class.warn]="(meta()?.nb_alerte ?? 0) > 0">
+      <div class="metric-val">{{ meta()?.nb_alerte ?? 0 }}</div>
+      <div class="metric-label">En alerte</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">{{ (meta()?.valeur_totale ?? 0) | number:'1.0-0' }} F</div>
+      <div class="metric-label">Valeur totale</div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="toolbar">
+    <input type="text" class="search-input" placeholder="Rechercher..." [formControl]="searchCtrl" />
+    <select class="select-filter" [formControl]="categorieCtrl">
+      <option value="">Toutes catégories</option>
+      <option value="papier">Papier</option>
+      <option value="encre_toner">Encre / Toner</option>
+      <option value="consommable">Consommable</option>
+      <option value="fourniture">Fourniture</option>
+    </select>
+    <div class="chip-group">
+      <button class="chip" [class.active]="niveauFilter() === ''"       (click)="niveauFilter.set('')">Tous</button>
+      <button class="chip crit" [class.active]="niveauFilter() === 'critique'" (click)="niveauFilter.set('critique')">Critiques</button>
+      <button class="chip warn" [class.active]="niveauFilter() === 'alerte'"   (click)="niveauFilter.set('alerte')">Alertes</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div *ngIf="loading()" class="skeleton-wrap">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
+    </div>
+
+    <div *ngIf="!loading() && produits().length === 0" class="empty-state">
+      <div style="font-size:36px">📦</div>
+      <p class="empty-title">Aucun produit trouvé</p>
+    </div>
+
+    <table *ngIf="!loading() && produits().length > 0">
+      <thead>
+      <tr>
+        <th>Désignation</th>
+        <th>Catégorie</th>
+        <th>Quantité</th>
+        <th>Unité</th>
+        <th>Seuil alerte</th>
+        <th>Niveau</th>
+        <th>Prix achat</th>
+        <th>Valeur stock</th>
+        <th>Actions</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let p of produits()" [class.row-danger]="p.niveau === 'critique'" [class.row-warn]="p.niveau === 'alerte'">
+        <td>
+          <div class="prod-name">{{ p.designation }}</div>
+          <div class="prod-ref" *ngIf="p.reference">Réf: {{ p.reference }}</div>
+        </td>
+        <td><span class="cat-tag">{{ p.categorie_label }}</span></td>
+        <td class="num" [class.qty-danger]="p.niveau === 'critique'" [class.qty-warn]="p.niveau === 'alerte'">
+          {{ p.quantite | number:'1.0-2' }}
+        </td>
+        <td class="text-muted">{{ p.unite }}</td>
+        <td class="text-muted">{{ p.seuil_alerte }}</td>
+        <td>
+              <span class="niveau-badge" [attr.data-n]="p.niveau">
+                {{ niveauLabel(p.niveau) }}
+              </span>
+        </td>
+        <td class="num">{{ p.prix_unitaire | number:'1.0-0' }} F</td>
+        <td class="num">{{ p.valeur_stock | number:'1.0-0' }} F</td>
+        <td>
+          <div class="row-actions">
+            <button class="btn-act" (click)="openMouvement('entree', p)">Entrée</button>
+            <button class="btn-act" (click)="openMouvement('sortie', p)">Sortie</button>
+            <button class="btn-act edit" (click)="openForm(p)">Modifier</button>
+          </div>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Modal Mouvement -->
+  <div class="modal-overlay" *ngIf="mouvementModal()" (click)="closeMouvement()">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="mouvementForm">
+      <div class="modal-head">
+        <span>{{ mouvementType() === 'entree' ? 'Entrée de stock' : 'Sortie de stock' }}</span>
+        <button class="modal-close" (click)="closeMouvement()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field" *ngIf="!selectedProduit()">
+          <label>Produit</label>
+          <select formControlName="produit_id">
+            <option value="">Sélectionner un produit</option>
+            <option *ngFor="let p of produits()" [value]="p.id">{{ p.designation }}</option>
+          </select>
+        </div>
+        <div class="field-info" *ngIf="selectedProduit()">
+          <strong>{{ selectedProduit()!.designation }}</strong>
+          — Stock actuel : <strong>{{ selectedProduit()!.quantite }} {{ selectedProduit()!.unite }}</strong>
+        </div>
+        <div class="field">
+          <label>Quantité <span class="req">*</span></label>
+          <input type="number" formControlName="quantite" min="0.01" placeholder="0" />
+        </div>
+        <div class="field" *ngIf="mouvementType() === 'entree'">
+          <label>Prix unitaire d'achat (F)</label>
+          <input type="number" formControlName="prix_unitaire" min="0" placeholder="Optionnel" />
+        </div>
+        <div class="field">
+          <label>Motif <span class="req">*</span></label>
+          <input type="text" formControlName="motif" placeholder="Achat fournisseur, retour, inventaire..." />
+        </div>
+        <div class="alert-error" *ngIf="mouvementError()">{{ mouvementError() }}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="closeMouvement()">Annuler</button>
+          <button class="btn-primary" [disabled]="mouvementForm.invalid || savingMvt()"
+                  (click)="saveMouvement()">
+            {{ savingMvt() ? 'Enregistrement...' : 'Confirmer' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Formulaire produit -->
+  <div class="modal-overlay" *ngIf="produitModal()" (click)="closeForm()">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="produitForm">
+      <div class="modal-head">
+        <span>{{ editingProduit() ? 'Modifier le produit' : 'Nouveau produit' }}</span>
+        <button class="modal-close" (click)="closeForm()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field">
+            <label>Désignation <span class="req">*</span></label>
+            <input formControlName="designation" placeholder="Papier A4 Blanc 80g" />
+          </div>
+          <div class="field">
+            <label>Catégorie <span class="req">*</span></label>
+            <select formControlName="categorie">
+              <option value="">Choisir...</option>
+              <option value="papier">Papier</option>
+              <option value="encre_toner">Encre / Toner</option>
+              <option value="consommable">Consommable</option>
+              <option value="fourniture">Fourniture</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Unité <span class="req">*</span></label>
+            <input formControlName="unite" placeholder="rame, cartouche, rouleau..." />
+          </div>
+          <div class="field">
+            <label>Référence</label>
+            <input formControlName="reference" placeholder="Optionnel" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Quantité initiale</label>
+            <input type="number" formControlName="quantite" min="0" />
+          </div>
+          <div class="field">
+            <label>Prix unitaire (F)</label>
+            <input type="number" formControlName="prix_unitaire" min="0" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Seuil d'alerte</label>
+            <input type="number" formControlName="seuil_alerte" min="0" />
+          </div>
+          <div class="field">
+            <label>Seuil critique</label>
+            <input type="number" formControlName="seuil_critique" min="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea formControlName="notes" rows="2" placeholder="Remarques..."></textarea>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="closeForm()">Annuler</button>
+          <button class="btn-primary" [disabled]="produitForm.invalid || savingProd()" (click)="saveProduit()">
+            {{ savingProd() ? 'Enregistrement...' : (editingProduit() ? 'Mettre à jour' : 'Créer') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

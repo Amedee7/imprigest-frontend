@@ -1,0 +1,113 @@
+<div class="pages">
+
+  <div class="welcome">
+    <h1 class="welcome-title">Bonjour, {{ auth.fullName() }} 👋</h1>
+    <p class="welcome-sub">{{ today }}</p>
+  </div>
+
+  <!-- Métriques rapides -->
+  <div class="metrics" *ngIf="stats()">
+    <div class="metric blue">
+      <div class="metric-icon">🖨</div>
+      <div class="metric-body">
+        <div class="metric-val">{{ stats()!.nb_commandes_jour }}</div>
+        <div class="metric-label">Commandes aujourd'hui</div>
+      </div>
+    </div>
+    <div class="metric orange" *ngIf="stats()!.nb_en_attente > 0">
+      <div class="metric-icon">⏳</div>
+      <div class="metric-body">
+        <div class="metric-val">{{ stats()!.nb_en_attente }}</div>
+        <div class="metric-label">En attente</div>
+      </div>
+    </div>
+    <div class="metric red" *ngIf="stats()!.nb_en_retard > 0">
+      <div class="metric-icon">⚠</div>
+      <div class="metric-body">
+        <div class="metric-val">{{ stats()!.nb_en_retard }}</div>
+        <div class="metric-label">En retard</div>
+      </div>
+    </div>
+    <div class="metric green">
+      <div class="metric-icon">💰</div>
+      <div class="metric-body">
+        <div class="metric-val">{{ stats()!.ca_jour | number:'1.0-0' }} F</div>
+        <div class="metric-label">CA du jour</div>
+      </div>
+    </div>
+    <div class="metric purple">
+      <div class="metric-icon">👥</div>
+      <div class="metric-body">
+        <div class="metric-val">{{ stats()!.nb_clients }}</div>
+        <div class="metric-label">Clients total</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skeleton métriques -->
+  <div class="metrics" *ngIf="loading()">
+    <div class="metric-sk" *ngFor="let i of [1,2,3,4]"></div>
+  </div>
+
+  <!-- Raccourcis -->
+  <div class="shortcuts">
+    <a routerLink="/commandes/nouvelle" class="shortcut primary">
+      <span class="sc-icon">➕</span>
+      <span class="sc-label">Nouvelle commande</span>
+    </a>
+    <a routerLink="/commandes" class="shortcut">
+      <span class="sc-icon">🖨</span>
+      <span class="sc-label">Voir les commandes</span>
+    </a>
+    <a routerLink="/clients" class="shortcut">
+      <span class="sc-icon">👥</span>
+      <span class="sc-label">Clients</span>
+    </a>
+    <a routerLink="/caisse" class="shortcut"
+       *ngIf="auth.hasRole(['administrateur','caissier'])">
+      <span class="sc-icon">💰</span>
+      <span class="sc-label">Caisse du jour</span>
+    </a>
+    <a routerLink="/stock" class="shortcut"
+       *ngIf="auth.hasRole(['administrateur','superviseur'])">
+      <span class="sc-icon">📦</span>
+      <span class="sc-label">Stock</span>
+    </a>
+    <a routerLink="/rapports" class="shortcut"
+       *ngIf="auth.hasRole(['administrateur','superviseur','consultant'])">
+      <span class="sc-icon">📈</span>
+      <span class="sc-label">Rapports</span>
+    </a>
+  </div>
+
+  <!-- Commandes récentes -->
+  <div class="section-title">Commandes récentes</div>
+  <div class="card" *ngIf="!loading()">
+    <div *ngIf="commandes().length === 0" class="empty">
+      <p>Aucune commande aujourd'hui</p>
+    </div>
+    <table *ngIf="commandes().length > 0">
+      <thead>
+      <tr>
+        <th>N°</th><th>Client</th><th>Service</th>
+        <th>Montant</th><th>Statut</th><th></th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let c of commandes()">
+        <td class="num">{{ c.numero }}</td>
+        <td>{{ c.client?.nom_complet }}</td>
+        <td class="muted">{{ c.service?.nom }}</td>
+        <td class="num">{{ c.montant_total | number:'1.0-0' }} F</td>
+        <td>
+          <span class="badge" [attr.data-s]="c.statut">{{ c.statut_label }}</span>
+        </td>
+        <td>
+          <a [routerLink]="['/commandes', c.id]" class="btn-sm">Voir</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>

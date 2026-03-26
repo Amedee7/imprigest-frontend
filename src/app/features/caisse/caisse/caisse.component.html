@@ -1,0 +1,262 @@
+<div class="page">
+
+  <!-- Header -->
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Caisse du jour </h1>
+      <p class="page-sub">{{ today | date:'EEEE d MMMM yyyy' }}</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-danger" *ngIf="session()?.est_ouverte" (click)="cloturer()">
+        🔒 Clôturer la caisse
+      </button>
+      <button class="btn-primary" *ngIf="session()?.est_ouverte" (click)="openEncaissement()">
+        💰 Encaissement
+      </button>
+      <button class="btn-secondary" *ngIf="session()?.est_ouverte" (click)="openDepense()">
+        ➖ Dépense
+      </button>
+      <button class="btn-primary" *ngIf="!session()?.est_ouverte" (click)="ouvrirCaisse()">
+        Ouvrir la caisse
+      </button>
+    </div>
+  </div>
+
+  <!-- Pas de session -->
+  <div class="no-session" *ngIf="!loading() && !session()">
+    <div style="font-size:40px;margin-bottom:12px">💰</div>
+    <p class="empty-title">Aucune caisse ouverte aujourd'hui</p>
+    <p class="empty-sub">Cliquez sur "Ouvrir la caisse" en haut à droite pour démarrer.</p>
+  </div>
+
+  <!-- Métriques -->
+  <div class="metrics" *ngIf="session()">
+    <div class="metric">
+      <div class="metric-label">Solde ouverture</div>
+      <div class="metric-val">{{ totaux()?.solde_ouvert ?? 0 | number:'1.0-0' }} F</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Encaissements</div>
+      <div class="metric-val green">{{ totaux()?.encaissements ?? 0 | number:'1.0-0' }} F</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Dépenses</div>
+      <div class="metric-val warn">{{ totaux()?.depenses ?? 0 | number:'1.0-0' }} F</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Solde actuel</div>
+      <div class="metric-val blue">{{ session()!.solde_actuel | number:'1.0-0' }} F</div>
+    </div>
+    <div class="metric" *ngIf="session()!.statut === 'cloturee'">
+      <div class="metric-label">Solde clôture</div>
+      <div class="metric-val">{{ session()!.solde_cloture ?? 0 | number:'1.0-0' }} F</div>
+    </div>
+  </div>
+
+  <!-- Bannière clôturée -->
+  <div class="cloture-banner" *ngIf="session()?.statut === 'cloturee'">
+    ✓ Caisse clôturée à {{ session()!.cloture_a | date:'HH:mm' }}
+    par {{ session()!.cloture_par }}
+  </div>
+
+  <!-- Journal des transactions -->
+  <div class="card" *ngIf="session()">
+    <div class="card-head">
+      <span class="card-title">Transactions du jour</span>
+      <span class="badge-count">{{ transactions().length }} opérations</span>
+    </div>
+
+    <div *ngIf="loading()" class="skeleton-wrap">
+      <div class="skeleton-row" *ngFor="let i of [1,2,3,4]"></div>
+    </div>
+
+    <div *ngIf="!loading() && transactions().length === 0" class="empty-state">
+      <p class="empty-sub">Aucune transaction enregistrée</p>
+    </div>
+
+    <table *ngIf="!loading() && transactions().length > 0">
+      <thead>
+      <tr>
+        <th>Heure</th>
+        <th>Libellé</th>
+        <th>Mode</th>
+        <th>Commande</th>
+        <th>Type</th>
+        <th>Montant</th>
+        <th>Opérateur</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr *ngFor="let t of transactions()">
+        <td class="text-muted">{{ t.created_at | date:'HH:mm' }}</td>
+        <td>{{ t.libelle }}</td>
+        <td><span class="mode-tag">{{ t.mode_label }}</span></td>
+        <td>
+          <span *ngIf="t.commande" class="commande-link">{{ t.commande }}</span>
+          <span *ngIf="!t.commande" class="text-muted">—</span>
+        </td>
+        <td>
+              <span class="type-badge" [attr.data-t]="t.type">
+                {{ t.type === 'encaissement' ? 'Encaiss.' : 'Dépense' }}
+              </span>
+        </td>
+        <td class="num" [class.amount-in]="t.type === 'encaissement'" [class.amount-out]="t.type === 'depense'">
+          {{ t.type === 'encaissement' ? '+' : '-' }}{{ t.montant | number:'1.0-0' }} F
+        </td>
+        <td class="text-muted">{{ t.user }}</td>
+      </tr>
+      </tbody>
+    </table>
+
+    <!-- Solde bas de tableau -->
+    <div class="solde-bar" *ngIf="session()">
+      <span class="solde-label">Solde caisse actuel</span>
+      <span class="solde-val">{{ session()!.solde_actuel | number:'1.0-0' }} F CFA</span>
+    </div>
+  </div>
+
+  <!-- Modal Ouverture caisse -->
+  <div class="modal-overlay" *ngIf="ouvrirModal()" (click)="ouvrirModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="ouvrirForm">
+      <div class="modal-head">
+        <span>Ouvrir la caisse</span>
+        <button class="modal-close" (click)="ouvrirModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Solde d'ouverture (F CFA)</label>
+          <input type="number" formControlName="solde_ouverture" min="0" placeholder="0" />
+          <span class="hint">Montant en caisse au début de la journée (peut être 0)</span>
+        </div>
+        <div class="alert-error" *ngIf="formError()">{{ formError() }}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="ouvrirModal.set(false)">Annuler</button>
+          <button class="btn-danger" *ngIf="peutReforcer()"
+                  [disabled]="saving()" (click)="confirmerOuverture(true)">
+            Réouvrir quand même
+          </button>
+          <button class="btn-primary" *ngIf="!peutReforcer()"
+                  [disabled]="saving()" (click)="confirmerOuverture()">
+            {{ saving() ? 'Ouverture...' : 'Ouvrir la caisse' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Encaissement -->
+  <div class="modal-overlay" *ngIf="encModal()" (click)="encModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="encForm">
+      <div class="modal-head">
+        <span>Nouvel encaissement</span>
+        <button class="modal-close" (click)="encModal.set(false)">✕</button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- Sélection de la commande -->
+        <div class="field">
+          <label>Commande concernée <span class="req">*</span></label>
+          <select formControlName="commande_id" (change)="onCommandeSelected($event)">
+            <option value="">[ Encaissement divers - sans commande ]</option>
+            <option *ngFor="let cmd of commandesAPayer()" [value]="cmd.id">
+              {{ cmd.numero }} — {{ cmd.client_nom }} — Solde : {{ cmd.solde | number:'1.0-0' }} F
+            </option>
+          </select>
+          <span class="hint">Choisissez une commande avec solde impayé (recommandé)</span>
+        </div>
+
+        <!-- Libellé (auto-rempli quand commande sélectionnée) -->
+        <div class="field">
+          <label>Libellé <span class="req">*</span></label>
+          <input formControlName="libelle" placeholder="Ex: Paiement solde commande..." />
+        </div>
+
+        <!-- Montant + Mode de paiement -->
+        <div class="field-row">
+          <div class="field">
+            <label>Montant (F CFA) <span class="req">*</span></label>
+            <input type="number"
+                   formControlName="montant"
+                   min="1"
+                   [max]="montantMax()"
+                   placeholder="0" />
+            <span class="hint" *ngIf="montantMax() > 0">
+            Maximum : {{ montantMax() | number:'1.0-0' }} F (solde restant)
+          </span>
+          </div>
+
+          <div class="field">
+            <label>Mode de paiement <span class="req">*</span></label>
+            <select formControlName="mode_paiement">
+              <option value="especes">💵 Espèces</option>
+              <option value="orange_money">📱 Orange Money</option>
+              <option value="moov_money">📱 Moov Money</option>
+              <option value="virement">🏦 Virement</option>
+              <option value="cheque">📝 Chèque</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Référence -->
+        <div class="field">
+          <label>Référence / N° transaction</label>
+          <input formControlName="reference" placeholder="Optionnel" />
+        </div>
+
+        <div class="alert-error" *ngIf="formError()">{{ formError() }}</div>
+
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+          <button class="btn-secondary" (click)="encModal.set(false)">Annuler</button>
+          <button class="btn-primary"
+                  [disabled]="encForm.invalid || saving()"
+                  (click)="saveEncaissement()">
+            {{ saving() ? 'Enregistrement...' : 'Valider l\'encaissement' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Dépense -->
+  <div class="modal-overlay" *ngIf="depModal()" (click)="depModal.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()" [formGroup]="depForm">
+      <div class="modal-head">
+        <span>Nouvelle dépense</span>
+        <button class="modal-close" (click)="depModal.set(false)">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label>Libellé <span class="req">*</span></label>
+          <input formControlName="libelle" placeholder="Ex: Achat papier A4, Maintenance imprimante..." />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Montant (F CFA) <span class="req">*</span></label>
+            <input type="number" formControlName="montant" min="1" placeholder="0" />
+          </div>
+          <div class="field">
+            <label>Mode de paiement</label>
+            <select formControlName="mode_paiement">
+              <option value="especes">💵 Espèces</option>
+              <option value="orange_money">📱 Orange Money</option>
+              <option value="virement">🏦 Virement</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Notes</label>
+          <textarea formControlName="notes" rows="2" placeholder="Détails..."></textarea>
+        </div>
+        <div class="alert-error" *ngIf="formError()">{{ formError() }}</div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+          <button class="btn-secondary" (click)="depModal.set(false)">Annuler</button>
+          <button class="btn-primary" [disabled]="depForm.invalid || saving()" (click)="saveDepense()">
+            {{ saving() ? 'Enregistrement...' : 'Enregistrer la dépense' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,264 @@
+<div class="page">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div>
+      <h1 class="page-title">Commandes</h1>
+      <p class="page-sub">{{ pagination()?.total ?? 0 }} commandes · {{ periodeLabel }}</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-secondary" (click)="toggleVue()">
+        {{ vue() === 'liste' ? '⊞ Kanban' : '☰ Liste' }}
+      </button>
+      <button class="btn-primary"
+              *ngIf="authService.can('commandes:create')"
+              routerLink="/commandes/nouvelle">
+        + Nouvelle commande
+      </button>
+    </div>
+  </div>
+
+  <!-- Métriques rapides -->
+  <div class="metrics" *ngIf="stats()">
+    <div class="metric">
+      <div class="metric-val">{{ stats()!.nb_en_attente }}</div>
+      <div class="metric-label">En attente</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">{{ stats()!.nb_en_cours }}</div>
+      <div class="metric-label">En cours</div>
+    </div>
+    <div class="metric alert" *ngIf="stats()!.nb_en_retard > 0">
+      <div class="metric-val">{{ stats()!.nb_en_retard }}</div>
+      <div class="metric-label">En retard</div>
+    </div>
+    <div class="metric">
+      <div class="metric-val">{{ stats()!.ca_total | number:'1.0-0' }} F</div>
+      <div class="metric-label">CA du mois</div>
+    </div>
+    <div class="metric" *ngIf="stats()!.montant_impaye > 0">
+      <div class="metric-val warn">{{ stats()!.montant_impaye | number:'1.0-0' }} F</div>
+      <div class="metric-label">Impayés</div>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="toolbar">
+    <input type="text" class="search-input"
+           placeholder="Rechercher n°, client..."
+           [formControl]="searchCtrl" />
+    <select class="select-filter" [formControl]="serviceCtrl">
+      <option value="">Tous les services</option>
+      <option value="impression">Impression</option>
+      <option value="photocopie">Photocopie</option>
+      <option value="saisie">Saisie</option>
+      <option value="calligraphie">Calligraphie</option>
+      <option value="recus_carnets">Reçus/Carnets</option>
+    </select>
+    <select class="select-filter" [formControl]="prioriteCtrl">
+      <option value="">Toutes priorités</option>
+      <option value="normale">Normale</option>
+      <option value="urgente">Urgente</option>
+      <option value="express">Express</option>
+    </select>
+    <label class="check-label">
+      <input type="checkbox" [formControl]="retardCtrl" />
+      En retard seulement
+    </label>
+  </div>
+
+  <!-- Onglets statuts -->
+  <div class="statut-tabs">
+    <button class="stab" [class.active]="activeStatut() === ''"
+            (click)="setStatut('')">
+      Toutes
+    </button>
+    <button class="stab"
+            *ngFor="let s of statutsList"
+            [class.active]="activeStatut() === s"
+            [attr.data-statut]="s"
+            (click)="setStatut(s)">
+      {{ statutLabel(s) }}
+    </button>
+  </div>
+
+  <!-- ── VUE LISTE ────────────────────────────────────────────────── -->
+  <div *ngIf="vue() === 'liste'">
+    <div class="card">
+      <!-- Skeleton -->
+      <div *ngIf="loading()">
+        <div class="skeleton-row" *ngFor="let i of [1,2,3,4,5]"></div>
+      </div>
+
+      <!-- Vide -->
+      <div *ngIf="!loading() && commandes().length === 0" class="empty-state">
+        <div style="font-size:36px">📋</div>
+        <p class="empty-title">Aucune commande trouvée</p>
+        <p class="empty-sub">Modifiez vos filtres ou créez une nouvelle commande</p>
+      </div>
+
+      <!-- Table -->
+      <table *ngIf="!loading() && commandes().length > 0">
+        <thead>
+        <tr>
+          <th>N° Commande</th>
+          <th>Client</th>
+          <th>Service</th>
+          <th>Détails</th>
+          <th>Montant</th>
+          <th>Solde</th>
+          <th>Livraison</th>
+          <th>Priorité</th>
+          <th>Statut</th>
+          <th>Actions</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let c of commandes()"
+            [class.row-retard]="c.est_en_retard">
+          <td>
+            <span class="num-badge">{{ c.numero }}</span>
+            <span class="retard-dot" *ngIf="c.est_en_retard" title="En retard">●</span>
+          </td>
+          <td>
+            <div class="client-cell">
+              <div class="mini-av">{{ c.client.initiales }}</div>
+              <span>{{ c.client.nom_complet }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="service-tag">{{ c.service?.nom }}</span>
+          </td>
+          <td class="text-muted">
+            {{ c.format }} · {{ c.couleur === 'nb' ? 'N&B' : 'Couleur' }}
+            · ×{{ c.quantite }}
+          </td>
+          <td class="num">{{ c.montant_total | number:'1.0-0' }} F</td>
+          <td>
+                <span *ngIf="c.solde > 0" class="solde-badge">
+                  {{ c.solde | number:'1.0-0' }} F
+                </span>
+            <span *ngIf="c.solde === 0" class="paid-badge">Soldé</span>
+          </td>
+          <td [class.overdue]="c.est_en_retard">
+            {{ c.date_livraison_souhaitee
+            ? (c.date_livraison_souhaitee | date:'dd/MM/yy')
+            : '—' }}
+          </td>
+          <td>
+                <span class="priorite-badge" [attr.data-p]="c.priorite">
+                  {{ c.priorite }}
+                </span>
+          </td>
+          <td>
+                <span class="statut-badge" [attr.data-s]="c.statut">
+                  {{ c.statut_label }}
+                </span>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button class="btn-act view"
+                      [routerLink]="['/commandes', c.id]">
+                Voir
+              </button>
+              <button class="btn-act"
+                      *ngIf="c.peut_transitionner_vers.length > 0"
+                      (click)="ouvrirStatut(c)">
+                Statut
+              </button>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      <div class="pagination" *ngIf="pagination() && pagination()!.last_page > 1">
+          <span class="page-info">
+            {{ pagination()!.from }}–{{ pagination()!.to }} sur {{ pagination()!.total }}
+          </span>
+        <div class="page-btns">
+          <button class="page-btn"
+                  [disabled]="currentPage() === 1"
+                  (click)="goToPage(currentPage() - 1)">‹</button>
+          <button *ngFor="let p of getPages()" class="page-btn"
+                  [class.active]="p === currentPage()"
+                  (click)="goToPage(p)">{{ p }}</button>
+          <button class="page-btn"
+                  [disabled]="currentPage() === pagination()!.last_page"
+                  (click)="goToPage(currentPage() + 1)">›</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── VUE KANBAN ───────────────────────────────────────────────── -->
+  <div *ngIf="vue() === 'kanban'" class="kanban">
+    <div class="kanban-col" *ngFor="let col of kanbanCols">
+      <div class="kanban-head" [attr.data-s]="col.statut">
+        <span>{{ col.label }}</span>
+        <span class="col-count">{{ getKanbanCommandes(col.statut).length }}</span>
+      </div>
+      <div class="kanban-cards">
+        <div class="kanban-card"
+             *ngFor="let c of getKanbanCommandes(col.statut)"
+             [class.card-retard]="c.est_en_retard"
+             [routerLink]="['/commandes', c.id]">
+          <div class="kc-header">
+            <span class="kc-num">{{ c.numero }}</span>
+            <span class="priorite-badge sm" [attr.data-p]="c.priorite">
+                {{ c.priorite }}
+              </span>
+          </div>
+          <div class="kc-client">{{ c.client.nom_complet }}</div>
+          <div class="kc-service">{{ c.service?.nom }}</div>
+          <div class="kc-footer">
+            <span class="kc-montant">{{ c.montant_total | number:'1.0-0' }} F</span>
+            <span class="kc-date" *ngIf="c.date_livraison_souhaitee">
+                📅 {{ c.date_livraison_souhaitee | date:'dd/MM' }}
+              </span>
+          </div>
+          <div class="kc-retard" *ngIf="c.est_en_retard">⚠ En retard</div>
+        </div>
+        <div class="kanban-empty"
+             *ngIf="getKanbanCommandes(col.statut).length === 0">
+          Aucune commande
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal changement de statut -->
+  <div class="modal-overlay" *ngIf="selectedCommande()" (click)="fermerStatut()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <span class="modal-title">Changer le statut</span>
+        <button class="modal-close" (click)="fermerStatut()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info">
+          Commande <strong>{{ selectedCommande()!.numero }}</strong>
+          — Statut actuel :
+          <span class="statut-badge" [attr.data-s]="selectedCommande()!.statut">
+              {{ selectedCommande()!.statut_label }}
+            </span>
+        </p>
+        <div class="transition-btns">
+          <button
+            *ngFor="let s of selectedCommande()!.peut_transitionner_vers"
+            class="transition-btn"
+            [attr.data-s]="s"
+            (click)="changerStatut(s)">
+            → {{ statutLabel(s) }}
+          </button>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label>Commentaire (optionnel)</label>
+          <textarea [formControl]="commentaireCtrl" rows="2"
+                    placeholder="Raison du changement..."></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
